@@ -1,0 +1,12 @@
+{
+  "name": "the-last-train",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "A short atmospheric railway mystery.",
+  "scripts": {
+    "start": "node tools/serve.js",
+    "test": "node --test"
+  },
+  "engines": { "node": ">=20" }
+}
