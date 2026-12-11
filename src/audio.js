@@ -338,6 +338,24 @@ export function createAudio() {
         tone(520, 240, at, 0.32, 0.09, { type: 'sine', attack: 0.012, release: 0.26 });
         noise(at, 0.24, 0.12, ['bandpass', 1420, 1.2], { attack: 0.01, release: 0.2 });
         break;
+      case 'lockHit':
+        tone(540, 720, at, 0.08, 0.09, { type: 'triangle', attack: 0.005 });
+        tone(820, 880, at + 0.055, 0.14, 0.07, { type: 'sine', attack: 0.005 });
+        break;
+      case 'lockMiss':
+        tone(190, 118, at, 0.11, 0.095, { type: 'sawtooth', filter: ['lowpass', 420], attack: 0.006 });
+        noise(at + 0.01, 0.08, 0.09, ['bandpass', 920], { attack: 0.005 });
+        break;
+      case 'angkasArrive':
+        tone(96, 62, at, 0.72, 0.09, { type: 'sawtooth', filter: ['lowpass', 320], attack: 0.05, release: 0.35 });
+        tone(144, 92, at + 0.04, 0.65, 0.045, { type: 'triangle', filter: ['lowpass', 480], attack: 0.05 });
+        tone(760, 755, at + 0.68, 0.09, 0.055, { type: 'triangle', attack: 0.006 });
+        break;
+      case 'angkasRide':
+        tone(68, 172, at, 1.15, 0.095, { type: 'sawtooth', filter: ['lowpass', 520], attack: 0.08, release: 0.42 });
+        tone(102, 248, at + 0.06, 1.05, 0.05, { type: 'triangle', filter: ['lowpass', 700], attack: 0.1, release: 0.38 });
+        noise(at + 0.12, 0.95, 0.08, ['bandpass', 620], { attack: 0.12, release: 0.4, rate: 1.15 });
+        break;
     }
   }
 

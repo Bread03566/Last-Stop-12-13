@@ -19,6 +19,11 @@ const clamp = (value, min, max) => Math.min(Math.max(value, min), max);
 const phone = { kind: 'phone', message: moments.phone[0][1] };
 const stationPhone = { ...phone, time: '12:13 AM', signal: 'No signal' };
 const streetPhone = { ...phone, time: '12:14 AM', signal: 'Signal restored' };
+const LOCK_PINS = [
+  { start: 34, width: 32, speed: 62 },
+  { start: 54, width: 24, speed: 84 },
+  { start: 22, width: 19, speed: 104 },
+];
 
 let state, view, space, player, dialogue, nearby, visited;
 let clock, sceneStart, trainStart, trainPhase, camera, lastFrame, pickupUntil, muted = false;
@@ -28,6 +33,7 @@ let onDashboard = true;
 let demoStarted = false;
 let introActive = false;
 let introBeatStart = 0;
+let lockChallenge = null;
 
 new ResizeObserver(([entry]) => {
   const { width, height } = entry.contentRect;
@@ -86,6 +92,7 @@ async function toggleFullscreen() {
 
 function openDashboard() {
   clearInput();
+  closeLockChallenge(false);
   exitFullscreen();
   audio.reset();
   onDashboard = true;
@@ -141,10 +148,78 @@ function voicePitch(speaker) {
   const lower = speaker.toLowerCase();
   if (lower.includes('whisper')) return 275;
   if (lower.includes('loudspeaker') || lower.includes('carriage')) return 320;
+  if (lower.includes('angkas')) return 385;
   if (lower.includes('first shift') || lower.includes('attendant') || lower.includes('dawn')) return 510;
   if (lower.includes('phone') || lower.includes('log')) return 560;
   if (lower.includes('baker')) return 365;
   return 420;
+}
+
+function closeLockChallenge(refocus = true) {
+  if (!lockChallenge) return;
+  lockChallenge = null;
+  ui.hideLockGame();
+  if (refocus) ui.heading.focus({ preventScroll: true });
+}
+
+function openLockChallenge(choiceId) {
+  clearInput();
+  nearby = undefined;
+  ui.showPrompt(null);
+  lockChallenge = { choiceId, pin: 0, pos: 10, dir: 1 };
+  const cfg = LOCK_PINS[0];
+  ui.showLockGame({
+    pin: 0,
+    zoneStart: cfg.start,
+    zoneWidth: cfg.width,
+    feedback: 'Tumbler 1 of 3 — steady your hand.',
+  });
+  ui.updateLockNeedle(lockChallenge.pos);
+}
+
+function updateLockChallenge(dt) {
+  if (!lockChallenge) return;
+  const cfg = LOCK_PINS[lockChallenge.pin];
+  const speed = motion.matches ? cfg.speed * 0.5 : cfg.speed;
+  lockChallenge.pos += lockChallenge.dir * speed * dt;
+  if (lockChallenge.pos >= 96) {
+    lockChallenge.pos = 96;
+    lockChallenge.dir = -1;
+  } else if (lockChallenge.pos <= 4) {
+    lockChallenge.pos = 4;
+    lockChallenge.dir = 1;
+  }
+  ui.updateLockNeedle(lockChallenge.pos);
+}
+
+function attemptLockTurn() {
+  if (!lockChallenge) return;
+  const cfg = LOCK_PINS[lockChallenge.pin];
+  const hit = lockChallenge.pos >= cfg.start - 2 && lockChallenge.pos <= cfg.start + cfg.width + 2;
+  if (!hit) {
+    audio.cue('lockMiss');
+    ui.setLockFeedback('Jammed! Wait for the glowing brass zone.', 'miss');
+    return;
+  }
+  audio.cue('lockHit');
+  lockChallenge.pin += 1;
+  if (lockChallenge.pin >= LOCK_PINS.length) {
+    const id = lockChallenge.choiceId;
+    closeLockChallenge(false);
+    choose(id);
+    return;
+  }
+  const next = LOCK_PINS[lockChallenge.pin];
+  lockChallenge.pos = lockChallenge.pin % 2 ? 92 : 8;
+  lockChallenge.dir = lockChallenge.pin % 2 ? -1 : 1;
+  ui.showLockGame({
+    pin: lockChallenge.pin,
+    zoneStart: next.start,
+    zoneWidth: next.width,
+    feedback: `Click! Tumbler ${lockChallenge.pin + 1} of 3.`,
+  });
+  ui.setLockFeedback(`Click! Tumbler ${lockChallenge.pin + 1} of 3.`, 'hit');
+  ui.updateLockNeedle(lockChallenge.pos);
 }
 
 function isTyping() {
@@ -245,6 +320,7 @@ function speak(pages, options = {}) {
 
 function enterScene(previous) {
   closeDialogue(false);
+  closeLockChallenge(false);
   clearInput();
   view = getViewModel(story, state);
   space = spaces[state.sceneId];
@@ -386,6 +462,13 @@ function interact() {
     case 'shelter':
       speak(moments.shelter, { choice });
       break;
+    case 'lock':
+      if (state.inventory.includes('staff_key')) {
+        openLockChallenge(choice.id);
+        break;
+      }
+      choose(choice.id);
+      break;
     default: choose(choice.id);
   }
 }
@@ -445,7 +528,7 @@ function cameraTarget() {
 }
 
 function updatePlayer(dt) {
-  const direction = dialogue || view.ending || !visited.stood ? 0 : directionHeld();
+  const direction = dialogue || lockChallenge || view.ending || !visited.stood ? 0 : directionHeld();
   const before = player.x;
   const phoneInReach = state.sceneId === 'arrival' && !visited.checked;
   const min = phoneInReach ? space.start - 15 : space.min ?? 24;
@@ -513,7 +596,8 @@ function updateCues() {
       onPage(index) {
         if (view.ending === 'escape') {
           if (index === 1) audio.cue('reply');
-          if (index === 2) audio.cue('pa');
+          if (index === 2) audio.cue('angkasArrive');
+          if (index === 3) audio.cue('angkasRide');
         } else if (view.ending === 'unknown') {
           if (index === 0) audio.cue('aura');
           if (index === 2) audio.cue('whisper');
@@ -531,7 +615,7 @@ function updateCues() {
 function updatePrompt() {
   nearby = undefined;
   let distance = 34;
-  if (!dialogue) {
+  if (!dialogue && !lockChallenge) {
     for (const target of space.objects) {
       const gap = Math.abs(player.x - target.x);
       if (gap > distance) continue;
@@ -552,6 +636,7 @@ function frame(now) {
   clock += dt;
   lastFrame = now;
   updateTypewriter(dt);
+  updateLockChallenge(dt);
   if (introActive) {
     if (ui.canvas.width !== 512) ui.canvas.width = 512;
     drawWorld(ui.canvas, {
@@ -590,6 +675,16 @@ window.addEventListener('keydown', event => {
   const key = event.key.length === 1 ? event.key.toLowerCase() : event.key;
   if (event.altKey || event.ctrlKey || event.metaKey) return;
   if (directions.has(key) || key === 'e' || key === 'Enter' || key === ' ') audio.unlock();
+  if (lockChallenge) {
+    if (key === 'e' || key === ' ') {
+      event.preventDefault();
+      if (!event.repeat) attemptLockTurn();
+    } else if (key === 'Escape') {
+      event.preventDefault();
+      closeLockChallenge(true);
+    }
+    return;
+  }
   if (directions.has(key) && !dialogue && !view.ending) {
     event.preventDefault();
     keys.add(key);
@@ -640,6 +735,11 @@ ui.interact.addEventListener('click', () => { audio.unlock(); interact(); });
 ui.dialogueLine.addEventListener('click', () => {
   if (isTyping()) finishTyping();
 });
+ui.lockTurn.addEventListener('click', () => {
+  audio.unlock();
+  attemptLockTurn();
+});
+ui.lockCancel.addEventListener('click', () => closeLockChallenge(true));
 ui.playDemo.addEventListener('click', openDemo);
 for (const button of [ui.dashboardButton, ui.endingDashboard]) {
   button.addEventListener('click', openDashboard);

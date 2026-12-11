@@ -122,6 +122,27 @@ export function createInterface(root) {
             <span class="pickup-key"></span>
             <p></p>
           </div>
+          <div id="lock-game" role="dialog" aria-labelledby="lock-title" aria-describedby="lock-hint" hidden>
+            <div class="lock-header">
+              <p class="lock-eyebrow">JAMMED STAFF LOCK</p>
+              <div class="lock-pins" aria-label="Lock tumblers">
+                <span class="lock-pin"></span>
+                <span class="lock-pin"></span>
+                <span class="lock-pin"></span>
+              </div>
+            </div>
+            <h3 id="lock-title">Turn the Staff key</h3>
+            <p id="lock-hint">Press <kbd>E</kbd>, <kbd>Space</kbd>, or <strong>Turn key</strong> inside the glowing brass zone.</p>
+            <div class="lock-track" id="lock-track">
+              <div class="lock-zone" id="lock-zone"></div>
+              <div class="lock-needle" id="lock-needle"></div>
+            </div>
+            <p id="lock-feedback" class="lock-feedback" role="status" aria-live="polite"></p>
+            <div class="lock-actions">
+              <button type="button" class="primary" id="lock-turn-button">Turn key</button>
+              <button type="button" id="lock-cancel-button">Step back</button>
+            </div>
+          </div>
         </div>
         <p class="visually-hidden" id="pickup-status" role="status"></p>
         <div class="information">
@@ -186,6 +207,14 @@ export function createInterface(root) {
   const log = find('#log-view');
   const pickup = find('#item-pickup');
   const pickupStatus = find('#pickup-status');
+  const lockGame = find('#lock-game');
+  const lockTrack = find('#lock-track');
+  const lockZone = find('#lock-zone');
+  const lockNeedle = find('#lock-needle');
+  const lockFeedback = find('#lock-feedback');
+  const lockTurn = find('#lock-turn-button');
+  const lockCancel = find('#lock-cancel-button');
+  const lockPins = root.querySelectorAll('.lock-pin');
   const ending = find('#ending-summary');
   let promptInset = 0;
   let promptPosition;
@@ -193,6 +222,7 @@ export function createInterface(root) {
   return {
     shell, heading, prompt, stage, canvas, fullscreen, mute,
     playDemo, dashboardButton, endingDashboard, dialogueLine,
+    lockTurn, lockCancel,
     restart: find('#restart-button'),
     playAgain: find('#play-again'),
     interact: find('#interact-button'),
@@ -229,6 +259,7 @@ export function createInterface(root) {
       controls.hidden = true;
       ending.hidden = true;
       pickup.hidden = true;
+      lockGame.hidden = true;
       pickupStatus.textContent = '';
     },
     showScene(view, name) {
@@ -242,6 +273,7 @@ export function createInterface(root) {
       controls.hidden = Boolean(view.ending);
       ending.hidden = true;
       pickup.hidden = true;
+      lockGame.hidden = true;
       pickupStatus.textContent = '';
       heading.focus({ preventScroll: true });
     },
@@ -331,6 +363,30 @@ export function createInterface(root) {
       find('#ending-outcome').textContent = outcome;
       ending.hidden = false;
       find('#ending-heading').focus();
+    },
+    showLockGame({ pin, zoneStart, zoneWidth, feedback }) {
+      lockGame.hidden = false;
+      lockZone.style.left = `${zoneStart}%`;
+      lockZone.style.width = `${zoneWidth}%`;
+      lockFeedback.textContent = feedback || `Tumbler ${pin + 1} of 3`;
+      lockPins.forEach((el, index) => el.classList.toggle('is-set', index < pin));
+      lockTrack.classList.remove('is-hit', 'is-miss');
+      lockTurn.focus({ preventScroll: true });
+    },
+    updateLockNeedle(position) {
+      lockNeedle.style.left = `${position}%`;
+    },
+    setLockFeedback(text, kind = '') {
+      lockFeedback.textContent = text;
+      lockTrack.classList.remove('is-hit', 'is-miss');
+      if (kind) {
+        void lockTrack.offsetWidth;
+        lockTrack.classList.add(kind === 'hit' ? 'is-hit' : 'is-miss');
+      }
+    },
+    hideLockGame() {
+      lockGame.hidden = true;
+      lockTrack.classList.remove('is-hit', 'is-miss');
     },
   };
 }

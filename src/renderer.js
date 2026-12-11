@@ -562,11 +562,73 @@ function escapeStreet(a, w) {
   }
   a.box('#1a3440', 0, 153, w, 24);
   a.box('#547078', 0, 176, w, 1);
-  tricycle(a, 450, 172);
   floor(a, w);
   puddle(a, 324, 189, 127, true);
   puddle(a, 164, 199, 78);
   sign(a, 'MAIN ROAD >', 518, 111, light);
+}
+
+function angkasBike(a, x, y, { moving = false, withPassenger = false, clock = 0, reduced = false } = {}) {
+  const bx = Math.round(x);
+  const bounce = moving && !reduced ? Math.round(Math.sin(clock * 24) * 0.8) : 0;
+  const by = y + bounce;
+  // Ground shadow
+  a.box('rgba(10, 20, 25, 0.65)', bx - 28, y - 1, 58, 4);
+  // Headlight beam shining right down the wet road
+  glow(a, bx + 44, by - 16, 36, '255,228,162');
+  a.box('rgba(255, 232, 172, 0.14)', bx + 24, by - 25, 42, 18);
+  // Wheels
+  for (const wx of [bx - 18, bx + 18]) {
+    a.box(ink, wx - 7, y - 14, 14, 14);
+    a.box('#354852', wx - 5, y - 12, 10, 10);
+    a.box('#92a5ab', wx - 2, y - 9, 4, 4);
+    if (moving && !reduced) {
+      const spin = Math.floor(clock * 18) % 2;
+      a.box('#c7d6d9', wx - 4 + spin * 6, y - 8, 2, 2);
+    }
+  }
+  // Scooter frame & Angkas cyan body panels
+  a.box(ink, bx - 22, by - 25, 44, 14);
+  a.box('#20333c', bx - 20, by - 23, 38, 10);
+  a.box('#26b4d4', bx - 16, by - 22, 18, 6);
+  a.box('#26b4d4', bx + 8, by - 24, 12, 9);
+  a.box('#7ee3f7', bx + 10, by - 23, 7, 2);
+  // Seat & handlebars
+  a.box('#18242b', bx - 18, by - 28, 24, 5);
+  a.box(ink, bx + 11, by - 35, 6, 12);
+  a.box('#6d838a', bx + 13, by - 36, 6, 3);
+  // Headlight & red taillight
+  a.box('#fff2c4', bx + 21, by - 24, 4, 5);
+  a.box('#e3594b', bx - 23, by - 23, 3, 4);
+  if (moving && !reduced) {
+    a.box('rgba(227, 89, 75, 0.35)', bx - 36, by - 22, 12, 2);
+  }
+  // Angkas rider in front (cyan vest + cyan helmet)
+  const rx = bx + 4;
+  a.box('#243540', rx - 2, by - 28, 7, 12);
+  a.box(ink, rx - 5, by - 44, 14, 17);
+  a.box('#26b4d4', rx - 4, by - 43, 12, 15);
+  a.box('#e9f7fa', rx - 3, by - 36, 10, 2);
+  a.box('#22343d', rx + 5, by - 40, 8, 4);
+  // Rider helmet
+  a.box(ink, rx - 3, by - 55, 13, 12);
+  a.box('#26b4d4', rx - 2, by - 54, 11, 10);
+  a.box('#7ee3f7', rx - 1, by - 53, 8, 2);
+  a.box('#172329', rx + 5, by - 51, 5, 5);
+  // Passenger (player with spare cyan helmet & backpack) on beat 3
+  if (withPassenger) {
+    const px = bx - 11;
+    a.box('#344753', px - 2, by - 28, 7, 12);
+    a.box(ink, px - 10, by - 42, 7, 14);
+    a.box('#80654e', px - 9, by - 41, 5, 11);
+    a.box(ink, px - 5, by - 44, 13, 17);
+    a.box('#bd794d', px - 4, by - 43, 11, 15);
+    a.box('#df985c', px - 3, by - 42, 8, 4);
+    a.box(ink, px - 4, by - 55, 13, 12);
+    a.box('#26b4d4', px - 3, by - 54, 11, 10);
+    a.box('#7ee3f7', px - 2, by - 53, 7, 2);
+    a.box('#172329', px + 4, by - 51, 5, 5);
+  }
 }
 
 function unknownInterior(a, w, clock, reduced) {
@@ -1127,19 +1189,46 @@ export function drawWorld(canvas, frame) {
   } else if (frame.sceneId === 'staff_exit') {
     lampSignal(a, 609, 76, frame.time - 0.6, frame.reduced);
   } else if (frame.sceneId === 'ending_escape') {
+    const beat = frame.dialogueIndex ?? -1;
+    const ridingHome = beat >= 3 || frame.endingDone;
     const bakerWalk = Math.min(age, 1.1);
-    const bakerX = 379 - Math.round(bakerWalk * 15);
+    const bakerX = 305 - Math.round(bakerWalk * 12);
     person(a, bakerX, platformY, 'baker', {
-      facing: -1,
+      facing: 1,
       moving: !frame.reduced && bakerWalk < 1.1,
       walk: bakerWalk * 95,
       clock: frame.clock,
       reduced: frame.reduced,
-      reach: age > 1.2 ? 0.9 : 0,
+      reach: beat >= 1 ? 0.65 : 0,
     });
-    if (age > 1.2) a.box('#edbb7b', bakerX - 20, 146, 7, 4);
     lampSignal(a, 582, 115, frame.clock, frame.reduced);
+    if (beat === 2) {
+      const pullIn = frame.reduced ? 1 : Math.min(1, (frame.dialogueAge ?? 0) / 1.1);
+      const eased = 1 - (1 - pullIn) ** 3;
+      const bikeX = 152 + Math.round(eased * 238);
+      angkasBike(a, bikeX, platformY, {
+        moving: !frame.reduced && pullIn < 1,
+        withPassenger: false,
+        clock: frame.clock,
+        reduced: frame.reduced,
+      });
+    } else if (ridingHome) {
+      const rideAge = frame.endingDone ? 3 : (frame.dialogueAge ?? 0);
+      const progress = frame.reduced ? 0.55 : Math.min(1, rideAge / 1.8);
+      const bikeX = 390 + Math.round((progress ** 2) * 320);
+      angkasBike(a, bikeX, platformY, {
+        moving: !frame.reduced && progress < 1,
+        withPassenger: true,
+        clock: frame.clock,
+        reduced: frame.reduced,
+      });
+    }
+    if (!ridingHome) {
+      player(a, frame, frame.x);
+    }
     rain(a, camera, 6, canvas.width, 163, frame.clock, frame.reduced);
+    context.restore();
+    return;
   } else if (frame.sceneId === 'ending_unknown') {
     if ((frame.dialogueIndex ?? -1) >= 3 || frame.endingDone) {
       unknownStationFlash(a, camera, canvas.width, frame);

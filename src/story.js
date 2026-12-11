@@ -49,10 +49,10 @@ export const moments = {
   },
   endings: {
     escape: [
-      ['Bakery lane', 'The Staff key gets you into the lane. You cross to the bakery, and the baker presses a warm pan de sal into your hand.'],
-      ['Phone · 12:14 AM', 'Your phone buzzes as the signal comes back. The message to Ma is still a draft.'],
-      ['Loudspeaker · Across the lane', unsentText],
-      ['Bakery lane · Baker', '“I heard it too. Come on, the driver can take you home.” He waves over a tricycle. You give the driver your address and ride away.'],
+      ['Bakery lane · Outside', 'The rusted bolt finally snaps back! You shove the staff door open and stumble into the rain as the heavy stillness of Sta. Brigida breaks behind you.'],
+      ['Phone · 12:14 AM', 'Your phone buzzes as signal bars flood back. The draft to Ma is still waiting—and you quickly book an Angkas mototaxi to pick you up by the corner bakery.'],
+      ['Angkas rider · Curbside', 'A cyan-helmeted Angkas rider pulls up through the rain and hands you a spare helmet. “Going home, boss? Good thing you got out—that station’s been closed since midnight. Hop on!”'],
+      ['Main road · Heading home', 'You click the helmet strap, climb on behind the rider, and speed off down the wet Manila road as the station’s loudspeaker fades into the rain.'],
     ],
     unknown: [
       ['Inside the carriage · Heavy aura', 'The doors seal shut behind you. A heavy, freezing aura presses down on the carriage as the overhead lights flicker and dim.'],
@@ -70,7 +70,7 @@ export const moments = {
     ],
   },
   outcomes: {
-    escape: 'You escaped through the staff door and caught a ride home.',
+    escape: 'You forced the jammed staff lock open, caught a signal outside, and rode an Angkas mototaxi safely home through the rain.',
     unknown: 'You boarded the last train, fell into the spirit’s trap, and were found on the station bench at dawn beside your unsent message to Ma.',
     rescue: 'You waited for dawn, explained what happened to the stunned morning staff, and headed home safely with a warm cup of coffee on the house.',
   },
