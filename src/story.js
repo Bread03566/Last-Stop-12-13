@@ -55,9 +55,10 @@ export const moments = {
       ['Bakery lane · Baker', '“I heard it too. Come on, the driver can take you home.” He waves over a tricycle. You give the driver your address and ride away.'],
     ],
     unknown: [
-      ['Carriage display · UUWI KA NA', '“You’re going home.” The train passes your childhood house. The green gate is whole, though it came down years ago.'],
-      ['Outside · A child in your old slippers', '“Ma! There’s someone on the train.” It’s you as a child, looking straight at you.'],
-      ['Inside', 'The train is showing you the past. It slows, but the doors stay locked. You can’t get off.'],
+      ['Inside the carriage · Heavy aura', 'The doors seal shut behind you. A heavy, freezing aura presses down on the carriage as the overhead lights flicker and dim.'],
+      ['Empty carriage', 'You look down the aisle—every bench is empty. You are the only living person on board. Whatever called in Ma’s voice was a spirit luring you inside.'],
+      ['Eerie whisper', '“You can’t escape here. You will be stuck here forever.” The doors refuse to budge as the train pulls into the dark.'],
+      ['Sta. Brigida · Next morning', 'At dawn, the morning staff finds you motionless on the concourse bench—gone without a sound. Beside your hand, your phone screen still glows with the undelivered message to Ma.'],
     ],
     rescue: [
       ['Dawn · First shift staff', 'The morning staff unlocks the gate and stops short when she sees you under the shelter lamp. “Excuse me—why are you still here at the station?”'],
@@ -70,7 +71,7 @@ export const moments = {
   },
   outcomes: {
     escape: 'You escaped through the staff door and caught a ride home.',
-    unknown: 'You boarded the last train and couldn’t get off.',
+    unknown: 'You boarded the last train, fell into the spirit’s trap, and were found on the station bench at dawn beside your unsent message to Ma.',
     rescue: 'You waited for dawn, explained what happened to the stunned morning staff, and headed home safely with a warm cup of coffee on the house.',
   },
 };

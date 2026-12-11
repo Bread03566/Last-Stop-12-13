@@ -139,6 +139,7 @@ function closeDialogue(complete = true) {
 
 function voicePitch(speaker) {
   const lower = speaker.toLowerCase();
+  if (lower.includes('whisper')) return 275;
   if (lower.includes('loudspeaker') || lower.includes('carriage')) return 320;
   if (lower.includes('first shift') || lower.includes('attendant') || lower.includes('dawn')) return 510;
   if (lower.includes('phone') || lower.includes('log')) return 560;
@@ -506,12 +507,18 @@ function updateCues() {
     visited.ending = true;
     speak(moments.endings[view.ending], {
       dismissible: false,
-      inspections: view.ending === 'escape' ? { 1: streetPhone } : undefined,
+      inspections: view.ending === 'escape' ? { 1: streetPhone }
+        : view.ending === 'unknown' ? { 3: stationPhone } : undefined,
       done: () => ui.showEnding(moments.outcomes[view.ending]),
       onPage(index) {
-        if (view.ending !== 'escape') return;
-        if (index === 1) audio.cue('reply');
-        if (index === 2) audio.cue('pa');
+        if (view.ending === 'escape') {
+          if (index === 1) audio.cue('reply');
+          if (index === 2) audio.cue('pa');
+        } else if (view.ending === 'unknown') {
+          if (index === 0) audio.cue('aura');
+          if (index === 2) audio.cue('whisper');
+          if (index === 3) audio.cue('flash');
+        }
       },
     });
   }
@@ -572,6 +579,7 @@ function frame(now) {
     objects: space.objects, hasKey: state.inventory.includes('staff_key'),
     dialogueIndex: dialogue ? dialogue.index : -1,
     dialogueAge: dialogue ? Math.max(0, clock - (dialogue.pageAt ?? clock)) : 0,
+    endingDone: Boolean(view.ending && visited.ending && !dialogue),
   });
   updatePrompt();
   requestAnimationFrame(frame);

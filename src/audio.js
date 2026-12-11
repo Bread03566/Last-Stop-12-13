@@ -323,6 +323,21 @@ export function createAudio() {
         tone(660, 659, at, 0.2, 0.064, { type: 'triangle' });
         tone(880, 881, at + 0.15, 0.34, 0.063, { type: 'triangle' });
         break;
+      case 'aura':
+        tone(62, 38, at, 1.55, 0.14, { type: 'triangle', attack: 0.28, release: 0.65 });
+        tone(93, 68, at + 0.08, 1.35, 0.055, { type: 'sine', attack: 0.3, release: 0.55 });
+        noise(at, 1.45, 0.13, ['lowpass', 240], { attack: 0.35, release: 0.6, rate: 0.55 });
+        break;
+      case 'whisper':
+        noise(at, 0.85, 0.11, ['bandpass', 1120, 2.4], { attack: 0.14, release: 0.32, rate: 0.78 });
+        noise(at + 0.42, 0.95, 0.1, ['bandpass', 1580, 2.8], { attack: 0.18, release: 0.38, rate: 0.86 });
+        tone(312, 294, at + 0.08, 1.15, 0.028, { type: 'sine', attack: 0.25, release: 0.5 });
+        tone(628, 602, at + 0.18, 1.0, 0.014, { type: 'sine', attack: 0.25, release: 0.45 });
+        break;
+      case 'flash':
+        tone(520, 240, at, 0.32, 0.09, { type: 'sine', attack: 0.012, release: 0.26 });
+        noise(at, 0.24, 0.12, ['bandpass', 1420, 1.2], { attack: 0.01, release: 0.2 });
+        break;
     }
   }
 

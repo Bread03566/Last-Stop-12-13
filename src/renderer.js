@@ -629,6 +629,128 @@ function unknownInterior(a, w, clock, reduced) {
   floor(a, w, '#3d5155', false);
 }
 
+function unknownAuraAndSpirit(a, camera, viewWidth, frame) {
+  const { c } = a;
+  const beat = frame.dialogueIndex ?? -1;
+  const reduced = frame.reduced;
+  const intensity = beat >= 2 ? 1 : beat === 1 ? 0.82 : 0.62;
+  // Cold flickering overhead cast
+  const flicker = !reduced && (Math.sin(frame.clock * 17) > 0.86 || Math.sin(frame.clock * 7.3) > 0.92);
+  if (flicker) {
+    a.box('rgba(8, 16, 22, 0.28)', camera, 0, viewWidth, 220);
+  }
+  // Rising heavy aura wisps from the carriage floor
+  for (let i = 0; i < 14; i++) {
+    const phase = reduced ? (i * 0.19) % 1 : ((frame.clock * (0.28 + (i % 3) * 0.08) + i * 0.23) % 1);
+    const wx = camera + Math.round(((i * 53 + 29) % Math.max(viewWidth, 1)));
+    const wy = Math.round(182 - phase * 115);
+    const alpha = Math.sin(phase * Math.PI) * 0.34 * intensity;
+    const h = 8 + (i % 4) * 5;
+    a.box(`rgba(130, 196, 188, ${alpha.toFixed(3)})`, wx, wy, 2 + (i % 2), h);
+    a.box(`rgba(10, 22, 28, ${(alpha * 1.15).toFixed(3)})`, wx + 3, wy + 4, 4, h + 4);
+  }
+  // Luring spirit silhouette hovering down the empty aisle (beats 1 & 2)
+  if (beat >= 1) {
+    const drift = reduced ? 0 : Math.round(Math.sin(frame.clock * 2.2) * 4);
+    const closer = beat >= 2 ? (reduced ? 18 : Math.round(Math.min(1, (frame.dialogueAge ?? 0) / 1.4) * 20)) : 0;
+    const sx = Math.round(frame.x + 84 - closer);
+    const sy = 152 + drift;
+    const pulse = reduced ? 0.42 : 0.3 + 0.18 * Math.sin(frame.clock * 3.1);
+    glow(a, sx, sy - 24, 44, '142,216,204');
+    c.save();
+    c.globalAlpha = pulse;
+    // Translucent draped spirit body
+    a.box('#c7ebe4', sx - 8, sy - 46, 16, 13);
+    a.box('#9ad1c9', sx - 11, sy - 33, 22, 24);
+    a.box('#6ca8a3', sx - 9, sy - 9, 18, 12);
+    a.box('#4b7f7e', sx - 7, sy + 3, 5, 7);
+    a.box('#4b7f7e', sx + 2, sy + 2, 5, 8);
+    // Hollow dark eyes
+    a.box('#0e1c22', sx - 4, sy - 41, 2, 3);
+    a.box('#0e1c22', sx + 2, sy - 41, 2, 3);
+    // Whisper waves reaching toward the player on beat 2
+    if (beat >= 2 && !reduced) {
+      for (let wIdx = 0; wIdx < 3; wIdx++) {
+        const wave = ((frame.clock * 1.4 + wIdx * 0.33) % 1);
+        const wx = Math.round(sx - 14 - wave * 48);
+        const wy = sy - 36 + Math.round(Math.sin(wave * 6 + wIdx) * 4);
+        a.box('rgba(206, 242, 234, 0.55)', wx, wy, 10, 1);
+      }
+    }
+    c.restore();
+  }
+  // Heavy pressing vignette around the carriage edges
+  const cx = camera + viewWidth / 2;
+  const vig = c.createRadialGradient(cx, 122, viewWidth * 0.18, cx, 122, viewWidth * 0.58);
+  vig.addColorStop(0, 'rgba(6, 12, 16, 0)');
+  vig.addColorStop(1, `rgba(5, 11, 15, ${(0.58 * intensity).toFixed(2)})`);
+  a.box(vig, camera, 0, viewWidth, 220);
+}
+
+function unknownStationFlash(a, camera, viewWidth, frame) {
+  const { c } = a;
+  const center = Math.round(frame.x);
+  // Pale morning concourse at Sta. Brigida
+  roof(a, frame.width, 32);
+  wall(a, frame.width, 34, '#4c5e63');
+  // Morning window with pale dawn light
+  const winX = center - 120;
+  a.box(ink, winX - 4, 62, 136, 58);
+  a.box('#78878a', winX - 2, 64, 132, 54);
+  a.box('#8d99a3', winX, 66, 128, 22);
+  a.box('#c7b0a1', winX, 88, 128, 28);
+  a.box(ink, winX + 62, 66, 4, 50);
+  a.box(ink, winX, 90, 128, 3);
+  sign(a, 'STA. BRIGIDA', center + 48, 56, light, '#2d444b');
+  sign(a, '05:42 AM', center + 48, 74, '#f5c382', '#1d2d33');
+  // Bench where the player is found motionless
+  bench(a, center - 12, 155, 86);
+  wallLamp(a, center - 12, 86, 54);
+  floor(a, frame.width, '#3a4c52', false);
+  // Slumped, motionless player on the bench
+  player(a, {
+    ...frame,
+    sceneId: 'arrival',
+    facing: 1,
+    pose: 'seated',
+    poseAge: 1,
+    moving: false,
+    walk: 0,
+    time: 0,
+    reduced: false,
+  }, center - 24, platformY);
+  // Glowing phone on the bench beside their hand (undelivered message to Ma)
+  const phoneX = center + 8;
+  const phoneY = 149;
+  const phonePulse = frame.reduced ? 22 : 20 + Math.round(Math.sin(frame.clock * 4) * 4);
+  glow(a, phoneX + 4, phoneY + 2, phonePulse, '163,218,198');
+  a.box(ink, phoneX, phoneY, 10, 6);
+  a.box('#a8dec9', phoneX + 1, phoneY + 1, 8, 4);
+  a.box('#ffffff', phoneX + 2, phoneY + 2, 4, 1);
+  // Morning station staff standing back in quiet shock
+  const staffX = center + 68;
+  person(a, staffX, platformY, 'worker', {
+    facing: -1,
+    moving: false,
+    walk: 0,
+    clock: frame.clock,
+    reduced: frame.reduced,
+    shocked: true,
+  });
+  a.box(ink, staffX - 4, 108, 9, 15);
+  a.box('#243330', staffX - 3, 109, 7, 13);
+  a.box('#f5c382', staffX, 111, 2, 6);
+  a.box('#f5c382', staffX, 119, 2, 2);
+  // Brief flash-cut white fade on entry
+  if (!frame.reduced && (frame.dialogueAge ?? 1) < 0.32) {
+    const flashAlpha = (1 - (frame.dialogueAge ?? 0) / 0.32) * 0.85;
+    c.save();
+    c.fillStyle = `rgba(232, 242, 236, ${flashAlpha.toFixed(3)})`;
+    c.fillRect(camera, 0, viewWidth, 220);
+    c.restore();
+  }
+}
+
 function person(a, x, y, style, options = {}) {
   const {
     facing = 1,
@@ -1019,7 +1141,16 @@ export function drawWorld(canvas, frame) {
     lampSignal(a, 582, 115, frame.clock, frame.reduced);
     rain(a, camera, 6, canvas.width, 163, frame.clock, frame.reduced);
   } else if (frame.sceneId === 'ending_unknown') {
+    if ((frame.dialogueIndex ?? -1) >= 3 || frame.endingDone) {
+      unknownStationFlash(a, camera, canvas.width, frame);
+      context.restore();
+      return;
+    }
     unknownInterior(a, frame.width, age, frame.reduced);
+    player(a, frame, frame.x);
+    unknownAuraAndSpirit(a, camera, canvas.width, frame);
+    context.restore();
+    return;
   } else if (frame.sceneId === 'ending_rescue') {
     const daylight = Math.max(0, Math.min(1, (age - 0.15) / 2.4));
     context.globalAlpha = daylight;
