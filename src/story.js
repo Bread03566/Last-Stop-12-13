@@ -6,25 +6,25 @@ export const story = {
     arrival: {
       title: '12:13 AM',
       paragraphs: [
-        'The clock at Sta. Brigida Station still reads 12:13 AM. Before dozing off on the bench, you started a text to Ma: “Pauwi na po.” The message is unsent, the grille is chained, and the Manila street beyond it has gone quiet.',
-        'The rail begins to hum. “Huwag sumakay,” the loudspeaker crackles. “Do not board the approaching train.” The station office is lit. Beside it, a sign points to a staff exit.'
+        '“Pauwi na po, Ma.” The station loudspeaker keeps reading the text you never sent. You wrote it before falling asleep on the bench at Sta. Brigida. Now your phone has no signal, the street grille is chained, and the clock over it is stuck at 12:13 AM.',
+        'A second voice cuts in. “Huwag sumakay. Do not board the approaching train.” You need a way onto the street. The office light is on, a sign points to a staff exit, and the rails are humming.'
       ],
       ending: null,
       choices: [
-        { id: 'inspect_office', label: 'Explore the station office', target: 'office', requires: [], grants: [], blockedReason: '' },
-        { id: 'visit_platform', label: 'Look along the platform', target: 'platform', requires: [], grants: [], blockedReason: '' },
-        { id: 'find_staff_exit', label: 'Follow the staff-exit signs', target: 'staff_exit', requires: [], grants: [], blockedReason: '' }
+        { id: 'inspect_office', label: 'Check the lit office for a way out', target: 'office', requires: [], grants: [], blockedReason: '' },
+        { id: 'visit_platform', label: 'Look for the train from the platform', target: 'platform', requires: [], grants: [], blockedReason: '' },
+        { id: 'find_staff_exit', label: 'Follow the signs to the staff exit', target: 'staff_exit', requires: [], grants: [], blockedReason: '' }
       ]
     },
     office: {
       title: 'The Night Office',
       paragraphs: [
-        'A dusty PNR poster hangs above the night log. One entry reads, “12:13. Display: SA DULO. Heard my own mother calling from the second car.” A note underneath says to wait under the platform lamp until the morning crew arrives.',
-        'The desk drawer is marked STAFF KEY. A sketch taped to the desk shows the staff door opening onto the lane by the crossing, past the station grille.'
+        'Under an old PNR route map lies the station log. Three entries, three different dates, all at 12:13. One says, “SA DULO. It used my mother’s voice.” Another says, “Stayed under the platform lamp. At dawn the train was gone.”',
+        'Someone drew an arrow from the desk drawer marked STAFF KEY to the lane outside. The key opens the staff door by the crossing. From there, you can walk to the main road.'
       ],
       ending: null,
       choices: [
-        { id: 'secure_staff_key', label: 'Make sure you have the staff key; head to the staff exit', target: 'staff_exit', requires: [], grants: ['staff_key'], blockedReason: '' },
+        { id: 'secure_staff_key', label: 'Get the Staff key and head to the exit', target: 'staff_exit', requires: [], grants: ['staff_key'], blockedReason: '' },
         { id: 'return_concourse', label: 'Return to the entrance hall', target: 'arrival', requires: [], grants: [], blockedReason: '' },
         { id: 'visit_platform', label: 'Go out to the platform', target: 'platform', requires: [], grants: [], blockedReason: '' }
       ]
@@ -32,12 +32,12 @@ export const story = {
     platform: {
       title: 'An Unlisted Service',
       paragraphs: [
-        'A silver commuter train sits beside the yellow line. Its destination display reads SA DULO, “to the end.” You look for its reflection in the rainwater between the rails. You see only the station roof.',
-        'The boarding warning repeats. Farther down, a working lamp lights the shelter bench and a notice about the crew reporting at dawn. The staff-exit arrows point back toward the office.'
+        'A silver commuter train waits by the yellow line. Its display reads SA DULO, “to the end.” All its doors are closed except the one nearest you. Through it, you hear someone humming Ma’s kitchen song.',
+        'Farther down, a lamp lights a bench and a notice: the morning crew unlocks the grille at dawn. The staff-exit arrows point back toward the office.'
       ],
       ending: null,
       choices: [
-        { id: 'inspect_carriage', label: 'Examine the open carriage doorway', target: 'carriage', requires: [], grants: [], blockedReason: '' },
+        { id: 'inspect_carriage', label: 'Look inside without boarding', target: 'carriage', requires: [], grants: [], blockedReason: '' },
         { id: 'find_staff_exit', label: 'Try the staff exit', target: 'staff_exit', requires: [], grants: [], blockedReason: '' },
         { id: 'wait_until_dawn', label: 'Stay in the lit shelter and wait until dawn', target: 'ending_rescue', requires: [], grants: [], blockedReason: '' }
       ]
@@ -45,8 +45,8 @@ export const story = {
     staff_exit: {
       title: 'The Staff Door',
       paragraphs: [
-        'The staff door is steel with a brass lock. Through its narrow window, a crossing signal blinks over the lane. You can make out the pan de sal bakery across it, the one beside the tricycle stand.',
-        'A note taped at eye level directs staff to the key drawer in the office. That way is still open, and the light from the platform reaches the other end of the corridor.'
+        'Through the staff door’s narrow window, you can see a baker lifting the shutters across the lane. A tricycle is parked outside. You’re close enough to hear him drag a tray across the counter.',
+        'The door has a brass lock. A note points you to the office drawer for the Staff key. The corridor behind you leads back to the office and the platform.'
       ],
       ending: null,
       choices: [
@@ -58,20 +58,20 @@ export const story = {
     carriage: {
       title: 'At the Threshold',
       paragraphs: [
-        'From the platform you can see blue plastic seats and empty hand straps. The display still reads SA DULO. Then Ma’s voice comes from the carriage speaker, reading your unsent text aloud. She clears her throat just as she does before calling you in out of the rain.',
-        'Behind you, the station speaker repeats its warning. The shelter lamp is still on. You can step back now, or board and find out where this train thinks home is.'
+        'The carriage is empty. The humming has stopped. Then Ma’s voice comes through a speaker above the door. “Anak, I left the light on.” The way she says it takes you straight back to the green gate of your childhood home. That gate came down years ago.',
+        'Beyond the train windows, you can still see the shelter lamp. The station warning repeats. If you board, the doors could close behind you. The way back to the bench is still clear.'
       ],
       ending: null,
       choices: [
-        { id: 'board_train', label: 'Board the strange train and accept the unknown destination', target: 'ending_unknown', requires: [], grants: [], blockedReason: '' },
+        { id: 'board_train', label: 'Board the train and follow Ma’s voice', target: 'ending_unknown', requires: [], grants: [], blockedReason: '' },
         { id: 'step_back', label: 'Step back and return to the platform', target: 'platform', requires: [], grants: [], blockedReason: '' }
       ]
     },
     ending_escape: {
       title: 'The Road Home',
       paragraphs: [
-        'The staff key turns. Out on the lane, you hear water dripping from a tricycle’s vinyl roof. A baker slides a tray of pan de sal into the lit window. Your phone catches a signal and the message finally goes through.',
-        'Ma replies, “Dahan-dahan lang. Take your time.” Behind the crossing gate, the tracks are empty. You tuck the phone away and keep walking.'
+        'The key turns. On the lane, the baker sees you shivering and presses a warm pan de sal into your hand. Your phone catches a signal. The text that the station kept reading finally goes through.',
+        'Ma writes back, “I’ll leave the light on.” It’s almost what the train said. You call her anyway. She answers on the first ring and asks if you’ve eaten. By the time you reach the main road, there’s a 12:14 on your phone.'
       ],
       ending: 'escape',
       choices: []
@@ -79,8 +79,8 @@ export const story = {
     ending_unknown: {
       title: 'Beyond the Timetable',
       paragraphs: [
-        'The doors shut. Sta. Brigida slips past the window, then slips past again with the clock still at 12:13. The display over the aisle changes from SA DULO to UUWI KA NA. You’re going home.',
-        'Outside, you see the old green gate of your childhood house. That gate was torn down years ago. Someone on the other side knocks three times, the way Ma always did when her hands were full. The train begins to slow.'
+        'The doors shut. The display changes from SA DULO to UUWI KA NA. You’re going home. Outside, the train passes your childhood house. The green gate is whole. The porch light is on.',
+        'A child runs out in the slippers you wore to grade school. You recognize yourself a moment before the child sees you. “Ma,” they yell back into the house. “There’s someone on the train.” The train slows. The doors stay shut.'
       ],
       ending: 'unknown',
       choices: []
@@ -88,8 +88,8 @@ export const story = {
     ending_rescue: {
       title: 'The First Shift',
       paragraphs: [
-        'You stay under the shelter lamp until daylight reaches the rails. A woman in a reflective vest unlocks the grille and says, “Buti naghintay ka. Good thing you waited.” She hands you a cup of salabat and lets you use her phone to call Ma.',
-        'When you tell her about SA DULO, she opens the night log to a clean line and asks what time you saw it. Before you can answer, she writes 12:13.'
+        'By dawn the tracks are empty. A woman in a reflective vest unlocks the grille, pours you a cup of salabat, and lends you her phone. When Ma answers, you tell her where you are. She says she’s coming.',
+        'You ask about the two voices. “The warning is my recording,” she says. “I made it after my brother got on. He thought he heard me calling him.” She opens the station log, writes 12:13, and adds your name under the heading WAITED FOR HELP.'
       ],
       ending: 'rescue',
       choices: []

@@ -2,7 +2,7 @@
 
 **Spoilers: all branches and endings are described below.**
 
-Sta. Brigida is a fictional Manila station inspired by PNR commuter rail. The unsent text home and the unlisted train’s SA DULO display recur across the branches. The office log gives optional context to the train’s imitation of a familiar voice.
+Sta. Brigida is a fictional Manila station inspired by PNR commuter rail. The station loudspeaker reads an unsent text to Ma, then a second voice warns against boarding. The player needs a way home. The night log and the SA DULO train each offer clues about the first voice.
 
 Exactly eight scenes form five decision scenes and three endings. Inventory contains only `staff_key` (Staff key). There are no timers or visit flags. The train remains available until an ending is chosen; waiting until dawn is an explicit choice that advances the story to its conclusion.
 
@@ -27,24 +27,24 @@ The three ending scenes have no story choices. The interface provides Restart th
 
 ## Key acquisition and revisits
 
-Entering the office does not collect anything. Choose **Make sure you have the staff key; head to the staff exit** (`secure_staff_key`) to take the key and move to the exit. This is the only grant in the story. The same action remains coherent on revisits: check that you still have the key, then continue. Repeat grants are deduplicated by the engine.
+Entering the office does not collect anything. Choose **Get the Staff key and head to the exit** (`secure_staff_key`) to take the key and move to the exit. This is the only grant in the story. On revisits, the action still takes you to the exit with the key. Repeat grants are deduplicated by the engine.
 
 Office prose describes the labeled drawer without claiming that a key remains inside after collection. No prose consumes the key. The staff-exit escape alone requires it, and the blocked explanation points back to the office. Revisited arrival, platform, and carriage scenes describe a continuing situation rather than claiming a new arrival on every visit.
 
 ## Reproducible routes from a fresh game
 
-1. **Escape — The Road Home:** `arrival` → **Explore the station office** (`inspect_office`) → **Make sure you have the staff key; head to the staff exit** (`secure_staff_key`) → **Unlock the staff door and leave the station** (`unlock_exit`) → `ending_escape`.
-2. **Unknown — Beyond the Timetable:** `arrival` → **Look along the platform** (`visit_platform`) → **Examine the open carriage doorway** (`inspect_carriage`) → **Board the strange train and accept the unknown destination** (`board_train`) → `ending_unknown`.
-3. **Rescue — The First Shift:** `arrival` → **Look along the platform** (`visit_platform`) → **Stay in the lit shelter and wait until dawn** (`wait_until_dawn`) → `ending_rescue`.
+1. **Escape — The Road Home:** `arrival` → **Check the lit office for a way out** (`inspect_office`) → **Get the Staff key and head to the exit** (`secure_staff_key`) → **Unlock the staff door and leave the station** (`unlock_exit`) → `ending_escape`.
+2. **Unknown — Beyond the Timetable:** `arrival` → **Look for the train from the platform** (`visit_platform`) → **Look inside without boarding** (`inspect_carriage`) → **Board the train and follow Ma’s voice** (`board_train`) → `ending_unknown`.
+3. **Rescue — The First Shift:** `arrival` → **Look for the train from the platform** (`visit_platform`) → **Stay in the lit shelter and wait until dawn** (`wait_until_dawn`) → `ending_rescue`.
 
 ## Recovery from the locked exit
 
-From `arrival`, choose **Follow the staff-exit signs** (`find_staff_exit`). The escape choice is visible but disabled with an explanation. Choose **Go to the station office** (`return_office`), then **Make sure you have the staff key; head to the staff exit** (`secure_staff_key`). The escape choice is now available; choose `unlock_exit` to finish.
+From `arrival`, choose **Follow the signs to the staff exit** (`find_staff_exit`). The escape choice is visible but disabled with an explanation. Choose **Go to the station office** (`return_office`), then **Get the Staff key and head to the exit** (`secure_staff_key`). The escape choice is now available; choose `unlock_exit` to finish.
 
 Alternatively, `return_platform` leads to the shelter and the rescue route, or to the carriage and the unknown route. No missing-key state traps the player.
 
 ## Clues before consequences
 
-The arrival loudspeaker warns against boarding. The office log and platform notice establish when the morning workers arrive. The office sketch and exit window show the staff door opening onto the lane by the crossing. Inspecting the carriage lets the player hear a familiar voice on the unlisted train while the shelter lamp shows the way back.
+The office log records past encounters at 12:13, including someone hearing their mother’s voice and someone who stayed safely under the lamp. The platform notice gives the morning crew’s arrival time. The office sketch and exit window show the route to the street. The carriage gives the player a personal reason to board and a clear chance to step back.
 
-The escape ending delivers the unsent text and takes the player back into the city. The boarding ending takes the train’s promise of home to a house the player can only remember. The rescue ending lets the player call Ma from the station and adds another entry to the night log.
+The escape ending delivers the text and shows the clock moving past 12:13. The boarding ending makes the train’s promise literal by taking the player past their childhood self. The rescue ending reveals who recorded the warning and why.
