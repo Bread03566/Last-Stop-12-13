@@ -3,6 +3,11 @@ const unsentText = 'Pauwi na po, Ma.';
 // Lines delivered by exploring and handling objects. The scene graph below
 // continues to own navigation, inventory, and the three ending decisions.
 export const moments = {
+  intro: [
+    ['Overtime · 11:48 PM', 'You stayed late at the office to finish overtime. By the time you finally look up from your desk, the floor is dark and empty.'],
+    ['You · 11:57 PM', 'I didn’t notice the time at all. If I hurry, I might still catch the last train at Sta. Brigida.'],
+    ['Sta. Brigida · 12:09 AM', 'You rush through the rain to the concourse, drop onto a bench to catch your breath, and start texting Ma—before exhaustion pulls your eyes shut.'],
+  ],
   opening: 'You wake at Sta. Brigida Station at 12:13 AM. Check your phone, then find a way home.',
   phone: [['Phone buzzes · Draft to Ma', unsentText], ['Phone · No signal', 'Message unsent.']],
   broadcast: [
@@ -28,6 +33,8 @@ export const moments = {
   board: [['Carriage threshold', 'Something inside is calling in Ma’s voice. If you board, the doors may close behind you. Board anyway?']],
   shelter: [['Notice · Unang biyahe / First service', 'The morning crew unlocks the street grille at dawn. Stay under the lamp and wait for them?']],
   captions: {
+    introOffice: 'Keyboard clicks fade into the hum of an empty office.',
+    introRush: 'Rain lashes the street as you hurry toward Sta. Brigida.',
     rain: 'Rain taps on the roof.',
     office: 'The fluorescent tube hums.',
     corridor: 'Traffic murmurs outside.',
@@ -53,15 +60,18 @@ export const moments = {
       ['Inside', 'The train is showing you the past. It slows, but the doors stay locked. You can’t get off.'],
     ],
     rescue: [
-      ['Dawn · Under the shelter lamp', 'You stay on the platform until sunrise. The last train leaves without you. When the attendant arrives, you tell her exactly what you heard.'],
-      ['First shift · Attendant', '“There’s no train scheduled at 12:13. I’ll close the platform and call control. Can you write down what it said?”'],
-      ['Night log', 'You write, “It repeated a text I never sent. It can sound like someone you love.” The attendant locks the platform gate, posts a warning, and walks you out through the main entrance.'],
+      ['Dawn · First shift staff', 'The morning staff unlocks the gate and stops short when she sees you under the shelter lamp. “Excuse me—why are you still here at the station?”'],
+      ['You', '“I worked overtime and tried to catch the last train. I woke up at 12:13 AM—the gate was chained, the loudspeaker repeated a text I never sent, and an empty train pulled in using my mother’s voice.”'],
+      ['First shift · Shocked', 'Her eyes go wide. “Wait—that’s impossible. The station is supposed to be completely empty after closing, and a night guard should have been here. That’s weird… there was no guard at all?”'],
+      ['First shift · Relieved', 'She lets out a shaky sigh of relief. “Thank goodness you stayed put. There’s no train scheduled at 12:13—we don’t know what would have happened if you’d taken it.”'],
+      ['Night log', 'You write down everything you heard so she can call control, close the platform, and post a warning for the crew.'],
+      ['First shift · Coffee on the house', 'She hands you a steaming cup of coffee from the staff counter. “Here—it’s on the house. Take a breather and get some rest once you’re home. You’ve earned it.”'],
     ],
   },
   outcomes: {
     escape: 'You escaped through the staff door and caught a ride home.',
     unknown: 'You boarded the last train and couldn’t get off.',
-    rescue: 'You waited for dawn, reported the train, and helped close the platform to keep others safe.',
+    rescue: 'You waited for dawn, explained what happened to the stunned morning staff, and headed home safely with a warm cup of coffee on the house.',
   },
 };
 

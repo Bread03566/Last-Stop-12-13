@@ -783,12 +783,124 @@ function getLayers(canvas, frame) {
   return layers;
 }
 
+function drawIntro(a, w, frame) {
+  const page = frame.introPage ?? 0;
+  const age = frame.reduced ? 2.2 : frame.time;
+  if (page < 2) {
+    roof(a, w, 24);
+    wall(a, w, 29, '#263e44');
+    floor(a, w, '#24363c', false);
+    window(a, 46, 48, 128, 72, w);
+    // Dim unoccupied cubicle desks in the background
+    for (const dx of [24, 108]) {
+      a.box(ink, dx, 146, 62, 31);
+      a.box('#293c42', dx + 2, 148, 58, 4);
+      a.box('#1c2c32', dx + 4, 152, 54, 24);
+      a.box(ink, dx + 18, 129, 22, 17);
+      a.box('#1a2a31', dx + 20, 131, 18, 12);
+    }
+    // Overhead lamp over the player's overtime desk
+    wallLamp(a, 248, 34, 42);
+    // Wall clock showing how late it has gotten
+    sign(a, page === 0 ? '11:48 PM' : '11:57 PM', 352, 52, page === 0 ? light : '#ff9f6e');
+    door(a, 444, 'EXIT', '', teal, false);
+    // Player's desk, stacked papers, cold mug, and glowing monitor
+    const deskX = 216;
+    a.box(ink, deskX, 145, 76, 32);
+    a.box('#6b533e', deskX + 2, 147, 72, 5);
+    a.box('#3e3229', deskX + 4, 152, 68, 24);
+    // Paper stack & mug
+    a.box('#d8cfb8', deskX + 6, 139, 13, 6);
+    a.box('#a39b86', deskX + 6, 141, 13, 1);
+    a.box('#b78655', deskX + 22, 140, 5, 5);
+    // Monitor
+    a.box(ink, deskX + 44, 123, 26, 20);
+    a.box(page === 0 ? '#79b8a8' : '#2a4146', deskX + 46, 125, 22, 14);
+    if (page === 0) {
+      glow(a, deskX + 56, 132, 42, '135,214,195');
+      const blinkLine = frame.reduced || Math.floor(frame.clock * 4) % 2 === 0;
+      a.box('#d9f5ea', deskX + 49, 128, 13, 1);
+      a.box('#b2e0d2', deskX + 49, 131, 16, 1);
+      if (blinkLine) a.box('#fff2c9', deskX + 49, 134, 9, 1);
+    }
+    a.box(ink, deskX + 54, 143, 6, 3);
+    // Office chair
+    a.box(ink, 205, 148, 22, 29);
+    a.box('#35484f', 207, 150, 18, 12);
+    if (page === 0) {
+      player(a, {
+        ...frame,
+        sceneId: 'intro',
+        facing: 1,
+        pose: 'seated',
+        poseAge: 1,
+        moving: false,
+        walk: 0,
+        time: 1,
+      }, 220, platformY);
+    } else {
+      const rushX = frame.reduced ? 336 : Math.min(392, 238 + age * 78);
+      const moving = !frame.reduced && rushX < 392;
+      player(a, {
+        ...frame,
+        sceneId: 'intro',
+        facing: 1,
+        pose: 'idle',
+        poseAge: 1,
+        moving,
+        walk: moving ? age * 115 : 0,
+        time: 1,
+      }, rushX, platformY);
+    }
+    return;
+  }
+
+  // Beat 2: Hurrying through the rain to Sta. Brigida station
+  sky(a, w, false);
+  city(a, w, false);
+  floor(a, w, pavement, true);
+  puddle(a, 142, 190, 88, true);
+  puddle(a, 326, 194, 98, true);
+  for (const lx of [104, 266]) {
+    a.box(ink, lx - 2, 66, 5, 111);
+    a.box(trim, lx - 1, 66, 2, 108);
+    wallLamp(a, lx, 62, 20);
+  }
+  // Sta. Brigida station entrance ahead on the right
+  a.box(ink, 368, 52, 144, 125);
+  a.box('#284349', 372, 56, 136, 121);
+  a.box('#182a31', 392, 92, 96, 85);
+  glow(a, 440, 130, 68, '255,192,108');
+  a.box('#d8a66a', 402, 100, 76, 77);
+  a.box('#4e645e', 406, 104, 68, 73);
+  a.box('#1e3136', 414, 112, 52, 65);
+  sign(a, 'STA. BRIGIDA', 440, 64, light);
+  sign(a, '12:09', 440, 84, '#f5c382');
+  const runX = frame.reduced ? 314 : Math.min(378, 74 + age * 98);
+  const running = !frame.reduced && runX < 378;
+  player(a, {
+    ...frame,
+    sceneId: 'intro',
+    facing: 1,
+    pose: 'idle',
+    poseAge: 1,
+    moving: running,
+    walk: running ? age * 145 : 0,
+    time: 1,
+  }, runX, platformY);
+  rain(a, 0, 0, w, 175, frame.clock, frame.reduced);
+}
+
 /** Paints the world and character without reading input, changing state, or advancing time. */
 export function drawWorld(canvas, frame) {
   const context = canvas.getContext('2d');
   context.imageSmoothingEnabled = false;
   context.clearRect(0, 0, canvas.width, canvas.height);
   const a = art(context);
+  if (frame.sceneId === 'intro') {
+    drawIntro(a, canvas.width, frame);
+    return;
+  }
   const camera = Math.round(frame.camera);
   const [back, front] = getLayers(canvas, frame);
   const platform = frame.sceneId === 'platform' || frame.sceneId === 'carriage';
@@ -828,12 +940,39 @@ export function drawWorld(canvas, frame) {
     context.globalAlpha = 1;
     if (daylight > 0.28) {
       const worker = 271 + Math.round(Math.min(age, 2.6) * 13);
-      person(a, worker, platformY, 'worker', age < 2.35 ? 0 : -3);
-      if (age > 2.3) {
+      const beat = frame.dialogueIndex ?? -1;
+      const shocked = beat === 2;
+      const relieved = beat === 3;
+      const writingLog = beat === 4;
+      const offeringCoffee = beat >= 5;
+      const arm = offeringCoffee ? -5 : writingLog ? -3 : shocked ? -6 : 0;
+      person(a, worker, platformY, 'worker', arm);
+      if (shocked) {
+        a.box(ink, worker - 4, 118, 9, 15);
+        a.box('#243330', worker - 3, 119, 7, 13);
+        a.box('#f5c382', worker, 121, 2, 6);
+        a.box('#f5c382', worker, 129, 2, 2);
+      } else if (relieved && !frame.reduced) {
+        const drift = Math.round((frame.clock * 8) % 6);
+        a.box('rgba(245, 224, 192, 0.55)', worker + 8 + drift, 138 - Math.round(drift / 2), 4, 2);
+        a.box('rgba(245, 224, 192, 0.35)', worker + 12 + drift, 136 - Math.round(drift / 2), 3, 2);
+      } else if (writingLog) {
         a.box('#493e32', worker + 10, 148, 10, 10);
         a.box('#f1d2a4', worker + 12, 149, 7, 7);
         a.box('#a38a60', worker + 13, 152, 5, 1);
         a.box('#a38a60', worker + 13, 154, 4, 1);
+      } else if (offeringCoffee) {
+        const cupX = worker + 12;
+        const cupY = 148;
+        a.box(ink, cupX - 1, cupY - 1, 9, 11);
+        a.box('#ebe0cf', cupX, cupY, 7, 9);
+        a.box('#9b6440', cupX, cupY + 3, 7, 3);
+        a.box('#d8c7af', cupX - 1, cupY, 9, 2);
+        if (!frame.reduced) {
+          const wisp = Math.floor(frame.clock * 4) % 3;
+          a.box('rgba(255, 240, 214, 0.65)', cupX + 2 + (wisp === 1 ? 1 : 0), cupY - 4 - wisp, 1, 3);
+          a.box('rgba(255, 240, 214, 0.5)', cupX + 5 - (wisp === 2 ? 1 : 0), cupY - 6 - ((wisp + 1) % 3), 1, 3);
+        }
       }
     }
   }

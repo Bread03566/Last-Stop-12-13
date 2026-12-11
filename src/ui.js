@@ -209,6 +209,24 @@ export function createInterface(root) {
       demoTag.hidden = false;
       mastheadTitle.textContent = 'The Last Train';
     },
+    showIntroBeat(index) {
+      const beats = [
+        ['Overtime', '11:48 PM', 'Late shift at the office'],
+        ['Running Late', '11:57 PM', 'Noticing the time at the office'],
+        ['Catching the Last Train', '12:09 AM', 'Rushing through the rain to Sta. Brigida'],
+      ];
+      const [title, labelTime, ariaLabel] = beats[index] ?? beats[0];
+      stage.dataset.scene = 'intro';
+      stage.setAttribute('role', 'group');
+      stage.setAttribute('aria-label', ariaLabel);
+      heading.textContent = title;
+      find('#inventory').textContent = 'Empty';
+      time.textContent = labelTime;
+      controls.hidden = true;
+      ending.hidden = true;
+      pickup.hidden = true;
+      pickupStatus.textContent = '';
+    },
     showScene(view, name) {
       stage.dataset.scene = view.sceneId;
       stage.setAttribute('role', 'group');

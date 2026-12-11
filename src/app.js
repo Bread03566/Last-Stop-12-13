@@ -26,6 +26,8 @@ let viewport = 512;
 let fallbackFullscreen = false;
 let onDashboard = true;
 let demoStarted = false;
+let introActive = false;
+let introBeatStart = 0;
 
 new ResizeObserver(([entry]) => {
   const { width, height } = entry.contentRect;
@@ -97,10 +99,15 @@ function openDemo() {
   ui.showGame();
   if (!demoStarted) {
     demoStarted = true;
-    restart();
+    startIntro();
     return;
   }
   lastFrame = undefined;
+  if (introActive) {
+    audio.enter((dialogue?.index ?? 0) < 2 ? 'office' : 'arrival');
+    if (dialogue) renderDialogue();
+    return;
+  }
   audio.enter(state.sceneId);
   if (dialogue) {
     renderDialogue();
@@ -153,8 +160,8 @@ function renderDialogue() {
         { label: 'Cancel', run: stillCurrent(() => closeDialogue(false)) },
       ]
     : [
-        { label: final ? 'Close' : 'Continue', run: stillCurrent(advanceDialogue), primary: true },
-        ...(!final && active.dismissible ? [{ label: 'Dismiss', run: stillCurrent(closeDialogue) }] : []),
+        { label: final ? (active.finalLabel ?? 'Close') : 'Continue', run: stillCurrent(advanceDialogue), primary: true },
+        ...(!final && active.dismissible ? [{ label: active.dismissLabel ?? 'Dismiss', run: stillCurrent(closeDialogue) }] : []),
       ];
   if (active.played !== active.index) {
     active.onPage?.(active.index);
@@ -301,7 +308,7 @@ function interact() {
   }
 }
 
-function restart() {
+function resetSession() {
   audio.reset();
   state = createInitialState(story);
   visited = {};
@@ -310,6 +317,36 @@ function restart() {
   clock = 0;
   lastFrame = undefined;
   player = { facing: 1 };
+}
+
+function startIntro() {
+  resetSession();
+  introActive = true;
+  introBeatStart = 0;
+  speak(moments.intro, {
+    dismissLabel: 'Skip intro',
+    finalLabel: 'Begin',
+    onPage(index) {
+      introBeatStart = clock;
+      ui.showIntroBeat(index);
+      if (index === 0) {
+        audio.enter('office');
+        caption('introOffice');
+      } else if (index === 2) {
+        audio.enter('arrival');
+        caption('introRush');
+      }
+    },
+    done() {
+      introActive = false;
+      enterScene();
+    },
+  });
+}
+
+function restart() {
+  introActive = false;
+  resetSession();
   enterScene();
 }
 
@@ -426,6 +463,18 @@ function frame(now) {
   const dt = lastFrame === undefined ? 0 : Math.min((now - lastFrame) / 1000, 0.05);
   clock += dt;
   lastFrame = now;
+  if (introActive) {
+    if (ui.canvas.width !== 512) ui.canvas.width = 512;
+    drawWorld(ui.canvas, {
+      sceneId: 'intro',
+      introPage: dialogue?.index ?? 0,
+      time: clock - introBeatStart,
+      clock,
+      reduced: motion.matches,
+    });
+    requestAnimationFrame(frame);
+    return;
+  }
   updatePlayer(dt);
   updateCues();
   const target = cameraTarget();
@@ -439,6 +488,7 @@ function frame(now) {
     time: clock - sceneStart, clock, reduced: motion.matches,
     train: trainStart === null ? -1 : clock - trainStart,
     objects: space.objects, hasKey: state.inventory.includes('staff_key'),
+    dialogueIndex: dialogue ? dialogue.index : -1,
   });
   updatePrompt();
   requestAnimationFrame(frame);
