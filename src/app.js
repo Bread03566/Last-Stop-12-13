@@ -24,6 +24,8 @@ let state, view, space, player, dialogue, nearby, visited;
 let clock, sceneStart, trainStart, trainPhase, camera, lastFrame, pickupUntil, muted = false;
 let viewport = 512;
 let fallbackFullscreen = false;
+let onDashboard = true;
+let demoStarted = false;
 
 new ResizeObserver(([entry]) => {
   const { width, height } = entry.contentRect;
@@ -45,18 +47,23 @@ function syncFullscreen() {
   ui.setFullscreen(active);
 }
 
+async function exitFullscreen() {
+  if (!isFullscreen()) return;
+  fallbackFullscreen = false;
+  if (nativeFullscreenElement()) {
+    try {
+      if (document.exitFullscreen) await document.exitFullscreen();
+      else if (document.webkitExitFullscreen) await document.webkitExitFullscreen();
+    } catch {
+      // Ignore and sync UI state below.
+    }
+  }
+  syncFullscreen();
+}
+
 async function toggleFullscreen() {
   if (isFullscreen()) {
-    fallbackFullscreen = false;
-    if (nativeFullscreenElement()) {
-      try {
-        if (document.exitFullscreen) await document.exitFullscreen();
-        else if (document.webkitExitFullscreen) await document.webkitExitFullscreen();
-      } catch {
-        // Ignore and sync UI state below.
-      }
-    }
-    syncFullscreen();
+    await exitFullscreen();
     return;
   }
 
@@ -73,6 +80,35 @@ async function toggleFullscreen() {
   }
   fallbackFullscreen = true;
   syncFullscreen();
+}
+
+function openDashboard() {
+  clearInput();
+  exitFullscreen();
+  audio.reset();
+  onDashboard = true;
+  lastFrame = undefined;
+  ui.showDashboard(demoStarted);
+}
+
+function openDemo() {
+  audio.unlock();
+  onDashboard = false;
+  ui.showGame();
+  if (!demoStarted) {
+    demoStarted = true;
+    restart();
+    return;
+  }
+  lastFrame = undefined;
+  audio.enter(state.sceneId);
+  if (dialogue) {
+    renderDialogue();
+  } else if (view.ending && visited.ending) {
+    ui.showEnding(moments.outcomes[view.ending]);
+  } else {
+    ui.heading.focus({ preventScroll: true });
+  }
 }
 
 function caption(id, sound) {
@@ -382,6 +418,11 @@ function updatePrompt() {
 }
 
 function frame(now) {
+  if (onDashboard) {
+    lastFrame = undefined;
+    requestAnimationFrame(frame);
+    return;
+  }
   const dt = lastFrame === undefined ? 0 : Math.min((now - lastFrame) / 1000, 0.05);
   clock += dt;
   lastFrame = now;
@@ -404,6 +445,7 @@ function frame(now) {
 }
 
 window.addEventListener('keydown', event => {
+  if (onDashboard) return;
   const key = event.key.length === 1 ? event.key.toLowerCase() : event.key;
   if (event.altKey || event.ctrlKey || event.metaKey) return;
   if (directions.has(key) || key === 'e' || key === 'Enter' || key === ' ') audio.unlock();
@@ -454,6 +496,10 @@ for (const button of ui.directions) {
 
 ui.prompt.addEventListener('click', () => { audio.unlock(); interact(); });
 ui.interact.addEventListener('click', () => { audio.unlock(); interact(); });
+ui.playDemo.addEventListener('click', openDemo);
+for (const button of [ui.dashboardButton, ui.endingDashboard]) {
+  button.addEventListener('click', openDashboard);
+}
 ui.fullscreen.addEventListener('click', () => {
   audio.unlock();
   toggleFullscreen();
@@ -470,5 +516,5 @@ for (const button of [ui.restart, ui.playAgain]) {
   button.addEventListener('click', () => { audio.unlock(); restart(); });
 }
 
-restart();
+ui.showDashboard(false);
 requestAnimationFrame(frame);

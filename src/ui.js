@@ -5,20 +5,92 @@ export function createInterface(root) {
       <header class="masthead">
         <div class="identity">
           <p class="anthology">UNWRITTEN PATHS</p>
-          <h1>The Last Train</h1>
+          <div class="title-row">
+            <h1 id="masthead-title">Unwritten Paths</h1>
+            <span class="demo-tag" id="demo-tag" hidden>Demo</span>
+          </div>
         </div>
-        <div class="settings">
+        <div class="settings" id="game-settings" hidden>
+          <button type="button" id="dashboard-button">Dashboard</button>
           <button type="button" id="fullscreen-button" aria-pressed="false">Full screen</button>
           <button type="button" id="mute-button" aria-pressed="false">Mute audio</button>
           <button type="button" id="restart-button">Restart</button>
         </div>
       </header>
-      <section class="station" aria-labelledby="scene-heading">
+      <section id="dashboard" class="dashboard" aria-labelledby="dashboard-heading">
+        <div class="dashboard-intro">
+          <div>
+            <p class="dashboard-eyebrow">STORY DASHBOARD</p>
+            <h2 id="dashboard-heading" tabindex="-1">Start with the playable demo</h2>
+            <p class="dashboard-copy">The first scene available right now is a short playable demo. Story 1, Story 2, and Story 3 are in development and coming soon.</p>
+          </div>
+        </div>
+        <article class="story-card story-card-demo" aria-labelledby="demo-story-title">
+          <div class="story-card-top">
+            <span class="story-badge story-badge-live"><span class="signal" aria-hidden="true"></span>Playable demo</span>
+            <span class="story-meta">Sta. Brigida · 12:13 AM · 3 endings</span>
+          </div>
+          <div class="story-card-body">
+            <h3 id="demo-story-title">The Last Train</h3>
+            <p>You wake at an empty Manila railway station at 12:13 AM. Check your phone, explore the concourse and night office, and choose how to leave before the unlisted train departs.</p>
+          </div>
+          <div class="story-card-footer">
+            <p class="story-note">Opening demo · Playable now</p>
+            <button type="button" class="primary" id="play-demo-button">Play demo</button>
+          </div>
+        </article>
+        <div class="upcoming-header">
+          <p class="upcoming-label">UPCOMING STORIES</p>
+          <p class="upcoming-note">Coming soon</p>
+        </div>
+        <div class="story-grid" role="list">
+          <article class="story-card story-card-upcoming" role="listitem" aria-labelledby="story-1-title">
+            <div class="story-card-top">
+              <span class="story-index">01</span>
+              <span class="story-badge story-badge-soon">Coming soon</span>
+            </div>
+            <div class="story-card-body">
+              <h3 id="story-1-title">Story 1</h3>
+              <p>The first full chapter of Unwritten Paths. Currently in development while the opening demo is live.</p>
+            </div>
+            <div class="story-card-footer">
+              <button type="button" class="soon-button" disabled>Coming soon</button>
+            </div>
+          </article>
+          <article class="story-card story-card-upcoming" role="listitem" aria-labelledby="story-2-title">
+            <div class="story-card-top">
+              <span class="story-index">02</span>
+              <span class="story-badge story-badge-soon">Coming soon</span>
+            </div>
+            <div class="story-card-body">
+              <h3 id="story-2-title">Story 2</h3>
+              <p>The second anthology chapter. New locations, choices, and endings will unlock in a future update.</p>
+            </div>
+            <div class="story-card-footer">
+              <button type="button" class="soon-button" disabled>Coming soon</button>
+            </div>
+          </article>
+          <article class="story-card story-card-upcoming" role="listitem" aria-labelledby="story-3-title">
+            <div class="story-card-top">
+              <span class="story-index">03</span>
+              <span class="story-badge story-badge-soon">Coming soon</span>
+            </div>
+            <div class="story-card-body">
+              <h3 id="story-3-title">Story 3</h3>
+              <p>The third anthology chapter. Coming soon after the demo and earlier stories are released.</p>
+            </div>
+            <div class="story-card-footer">
+              <button type="button" class="soon-button" disabled>Coming soon</button>
+            </div>
+          </article>
+        </div>
+      </section>
+      <section class="station" aria-labelledby="scene-heading" hidden>
         <div class="station-bar">
           <div class="station-location">
             <span class="signal" aria-hidden="true"></span>
             <div>
-              <p>STA. BRIGIDA · MANILA</p>
+              <p>STA. BRIGIDA · MANILA · DEMO</p>
               <h2 id="scene-heading" tabindex="-1"></h2>
             </div>
           </div>
@@ -68,7 +140,10 @@ export function createInterface(root) {
             <h3 id="ending-heading" tabindex="-1">The End</h3>
             <p id="ending-outcome"></p>
           </div>
-          <button type="button" class="primary" id="play-again">Play again</button>
+          <div class="ending-actions">
+            <button type="button" class="primary" id="play-again">Play again</button>
+            <button type="button" id="ending-dashboard">Back to dashboard</button>
+          </div>
         </section>
         <div class="controls" aria-label="Player controls">
           <div class="directions">
@@ -83,6 +158,15 @@ export function createInterface(root) {
 
   const find = (selector) => root.querySelector(selector);
   const shell = find('.game-shell');
+  const mastheadTitle = find('#masthead-title');
+  const demoTag = find('#demo-tag');
+  const settings = find('#game-settings');
+  const dashboard = find('#dashboard');
+  const dashboardHeading = find('#dashboard-heading');
+  const playDemo = find('#play-demo-button');
+  const dashboardButton = find('#dashboard-button');
+  const endingDashboard = find('#ending-dashboard');
+  const station = find('.station');
   const heading = find('#scene-heading');
   const prompt = find('#prompt');
   const caption = find('#caption');
@@ -104,10 +188,27 @@ export function createInterface(root) {
 
   return {
     shell, heading, prompt, stage, canvas, fullscreen, mute,
+    playDemo, dashboardButton, endingDashboard,
     restart: find('#restart-button'),
     playAgain: find('#play-again'),
     interact: find('#interact-button'),
     directions: root.querySelectorAll('[data-move]'),
+    showDashboard(started) {
+      dashboard.hidden = false;
+      station.hidden = true;
+      settings.hidden = true;
+      demoTag.hidden = true;
+      mastheadTitle.textContent = 'Unwritten Paths';
+      playDemo.textContent = started ? 'Resume demo' : 'Play demo';
+      dashboardHeading.focus({ preventScroll: true });
+    },
+    showGame() {
+      dashboard.hidden = true;
+      station.hidden = false;
+      settings.hidden = false;
+      demoTag.hidden = false;
+      mastheadTitle.textContent = 'The Last Train';
+    },
     showScene(view, name) {
       stage.dataset.scene = view.sceneId;
       stage.setAttribute('role', 'group');
