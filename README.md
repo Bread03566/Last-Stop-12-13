@@ -4,6 +4,8 @@ A short browser mystery: you wake at an empty railway station at 12:13 AM. Explo
 
 The project includes the ECC assistant catalog and portable Markdown bundles. See the [ECC installation and reuse guide](docs/ecc/README.md).
 
+Additional design and animation skills are documented in the [design-skills guide](docs/design/README.md), with a [reusable prompt for Codex or Antigravity](docs/design/PROJECT_PROMPT.md).
+
 ## Run
 
 Prerequisite: Node.js 20 or newer and a modern browser. No dependency installation, API keys, accounts, or build step is required.

@@ -2,6 +2,8 @@
 
 All 157 entries linked by <https://ecc.tools/skills> are included: **91 skills, 18 agents, and 48 commands**. This snapshot uses upstream commit `4adeee6732a12d1540f49a4d50a38ce8c97f9a53`. The website's catalog is smaller than the current upstream repository; this installation follows the website's selection.
 
+An additional 27 design and motion skills are documented separately in the [design-skills guide](../design/README.md), bringing the project-local skill total to 118. The original ECC catalog and bundles remain reproducible from their own manifest.
+
 | Location | Purpose |
 | --- | --- |
 | `.agents/skills/<name>/` | Codex project skills, including supporting assets |

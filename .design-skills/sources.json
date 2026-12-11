@@ -1,0 +1,85 @@
+[
+  {
+    "repo": "greensock/gsap-skills",
+    "commit": "aed9cfd3277740755f6bfc1155c7aa645403b760",
+    "folders": [
+      "skills/gsap-core",
+      "skills/gsap-frameworks",
+      "skills/gsap-performance",
+      "skills/gsap-plugins",
+      "skills/gsap-react",
+      "skills/gsap-scrolltrigger",
+      "skills/gsap-timeline",
+      "skills/gsap-utils"
+    ],
+    "license": "MIT"
+  },
+  {
+    "repo": "MengTo/Skills",
+    "commit": "ff2e339f75fcfcf4f331e0d87a674feebdf66c3b",
+    "folders": [
+      "agent-skills/web-design/cinematic-scroll-storytelling"
+    ],
+    "license": "MIT"
+  },
+  {
+    "repo": "emilkowalski/skills",
+    "commit": "8191efe18fc813cc77854c0b7dc10960d18130fa",
+    "folders": [
+      "skills/animation-vocabulary",
+      "skills/emil-design-eng",
+      "skills/find-animation-opportunities",
+      "skills/improve-animations",
+      "skills/review-animations"
+    ],
+    "license": "MIT"
+  },
+  {
+    "repo": "heygen-com/hyperframes",
+    "commit": "d2027d7f37942d92b7ea1d0db96de926e99164dc",
+    "folders": [
+      "skills/hyperframes",
+      "skills/hyperframes-cli",
+      "skills/hyperframes-registry",
+      "skills/media-use",
+      "skills/remotion-to-hyperframes",
+      "skills/reverse-any-video",
+      "skills/slideshow",
+      "skills/style-sampling"
+    ],
+    "license": "Apache-2.0"
+  },
+  {
+    "repo": "Leonxlnx/taste-skill",
+    "commit": "952435f63acece7d2fcb4b4d3c1786c1c43603e0",
+    "folders": [
+      "skills/taste-skill"
+    ],
+    "license": "MIT"
+  },
+  {
+    "repo": "Leonxlnx/taste-skill-classics",
+    "commit": "5e08c9383dc4ad7fc0df70e1ac8cfa09ec356305",
+    "folders": [
+      "skills/gpt-tasteskill",
+      "skills/soft-skill"
+    ],
+    "license": null
+  },
+  {
+    "repo": "Leonxlnx/imagegen-skills",
+    "commit": "beb16b0d0f4dae9a6f5cb04ea41e97b93a54ab8e",
+    "folders": [
+      "skills/imagegen-frontend-web"
+    ],
+    "license": "MIT"
+  },
+  {
+    "repo": "NiazMorshed2007/reanimate",
+    "commit": "3f7a55a2986a84ca2173e86ee9127eefe31d046d",
+    "folders": [
+      "skills/reanimate"
+    ],
+    "license": null
+  }
+]
