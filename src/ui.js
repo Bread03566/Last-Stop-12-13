@@ -20,28 +20,28 @@ export function createInterface(root) {
       <section id="dashboard" class="dashboard" aria-labelledby="dashboard-heading">
         <div class="dashboard-intro">
           <div>
-            <p class="dashboard-eyebrow">STORY DASHBOARD</p>
-            <h2 id="dashboard-heading" tabindex="-1">Start with the playable demo</h2>
-            <p class="dashboard-copy">The first scene available right now is a short playable demo. Story 1, Story 2, and Story 3 are in development and coming soon.</p>
+            <p class="dashboard-eyebrow">STORY DASHBOARD · STANDALONE STORIES</p>
+            <h2 id="dashboard-heading" tabindex="-1">Play the standalone demo</h2>
+            <p class="dashboard-copy">Each title here is its own separate, unconnected story. Right now only The Last Train demo is playable—Story 1, Story 2, and Story 3 are completely different stories coming soon.</p>
           </div>
         </div>
         <article class="story-card story-card-demo" aria-labelledby="demo-story-title">
           <canvas class="story-still" width="440" height="220" aria-hidden="true"></canvas>
           <div class="story-card-top">
             <span class="story-badge story-badge-live"><span class="signal" aria-hidden="true"></span>Playable demo</span>
-            <span class="story-meta">Sta. Brigida · 12:13 AM · 3 endings</span>
+            <span class="story-meta">Standalone story · Sta. Brigida · 3 endings</span>
           </div>
           <div class="story-card-body">
             <h3 id="demo-story-title">The Last Train</h3>
             <p>You wake at an empty Manila railway station at 12:13 AM. Check your phone, explore the concourse and night office, and choose how to leave before the unlisted train departs.</p>
           </div>
           <div class="story-card-footer">
-            <p class="story-note" id="demo-endings-note">Opening demo · 0 / 3 endings discovered</p>
+            <p class="story-note" id="demo-endings-note">Standalone demo · 0 / 3 endings discovered</p>
             <button type="button" class="primary" id="play-demo-button">Play demo</button>
           </div>
         </article>
         <div class="upcoming-header">
-          <p class="upcoming-label">UPCOMING STORIES</p>
+          <p class="upcoming-label">OTHER STORIES · NOT CONNECTED</p>
           <p class="upcoming-note">Coming soon</p>
         </div>
         <div class="story-grid" role="list">
@@ -52,7 +52,7 @@ export function createInterface(root) {
             </div>
             <div class="story-card-body">
               <h3 id="story-1-title">Story 1</h3>
-              <p>The first full chapter of Unwritten Paths. Currently in development while the opening demo is live.</p>
+              <p>A separate, standalone story with its own setting, characters, and endings—not connected to the demo.</p>
             </div>
             <div class="story-card-footer">
               <button type="button" class="soon-button" disabled>Coming soon</button>
@@ -65,7 +65,7 @@ export function createInterface(root) {
             </div>
             <div class="story-card-body">
               <h3 id="story-2-title">Story 2</h3>
-              <p>The second anthology chapter. New locations, choices, and endings will unlock in a future update.</p>
+              <p>Another independent story with a completely different world, plot, and choices—not connected to the other titles.</p>
             </div>
             <div class="story-card-footer">
               <button type="button" class="soon-button" disabled>Coming soon</button>
@@ -78,7 +78,7 @@ export function createInterface(root) {
             </div>
             <div class="story-card-body">
               <h3 id="story-3-title">Story 3</h3>
-              <p>The third anthology chapter. Coming soon after the demo and earlier stories are released.</p>
+              <p>Its own standalone mystery and branching paths—completely separate from the demo, Story 1, and Story 2.</p>
             </div>
             <div class="story-card-footer">
               <button type="button" class="soon-button" disabled>Coming soon</button>
@@ -273,8 +273,8 @@ export function createInterface(root) {
       mastheadTitle.textContent = 'Unwritten Paths';
       playDemo.textContent = started ? 'Resume demo' : 'Play demo';
       demoEndingsNote.textContent = discoveredCount > 0
-        ? `Opening demo · ${discoveredCount} / 3 endings discovered`
-        : 'Opening demo · 3 endings to discover';
+        ? `Standalone demo · ${discoveredCount} / 3 endings discovered`
+        : 'Standalone demo · 3 endings to discover';
       dashboardHeading.focus({ preventScroll: true });
     },
     showGame() {
