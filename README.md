@@ -1,6 +1,6 @@
-# The Last Train
+# Unwritten Paths
 
-A short browser mystery: you wake at an empty railway station at 12:13 AM. Explore five connected locations, find a staff key, and choose one of three endings. Mild suspense; no graphic content.
+Unwritten Paths is an interactive fiction project for stories across different genres. Its playable demo, **The Last Train**, is a short mystery set at an empty Manila railway station at 12:13 AM. Explore five connected locations, find a staff key, and choose one of three endings. Mild suspense, with no graphic content.
 
 The project includes the ECC assistant catalog and portable Markdown bundles. See the [ECC installation and reuse guide](docs/ecc/README.md).
 

@@ -45,6 +45,7 @@ export function renderGame(rootElement, viewModel, { onChoose, onRestart }) {
   identity.append(
     element('p', 'eyebrow', 'Sta. Brigida · Manila'),
     element('h1', 'game-title', viewModel.gameTitle),
+    element('p', 'demo-title', 'The Last Train · Demo story'),
   );
   const restart = element('button', 'restart-button', 'Restart story');
   restart.type = 'button';

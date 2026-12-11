@@ -25,6 +25,7 @@ button:focus-visible { outline: 3px solid #f4d39e; outline-offset: 5px; }
 .eyebrow, .scene-marker, .section-label { margin: 0; font-size: 0.7rem; font-weight: 650; letter-spacing: 0.17em; line-height: 1.6; text-transform: uppercase; }
 .eyebrow { color: var(--muted); }
 .game-title { margin: 10px 0 0; font-family: Georgia, "Times New Roman", serif; font-size: clamp(2rem, 4.8vw, 3.35rem); font-weight: 400; letter-spacing: -0.035em; line-height: 1.1; }
+.demo-title { margin: 8px 0 0; color: var(--muted); font-size: 0.9rem; line-height: 1.5; }
 .restart-button { flex-shrink: 0; min-height: 44px; padding: 10px 16px; border: 1px solid #617077; border-radius: 3px; color: #c6cfd0; background: transparent; cursor: pointer; font-size: 0.8rem; }
 .restart-button:hover { color: #fff; border-color: var(--gold); background: #ffffff06; }
 .story-layout { display: grid; grid-template-columns: minmax(0, 1fr) 175px; gap: 40px; padding-top: 28px; }

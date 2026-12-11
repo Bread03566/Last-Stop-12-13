@@ -1,5 +1,5 @@
 export const story = {
-  title: 'The Last Train',
+  title: 'Unwritten Paths',
   startSceneId: 'arrival',
   items: { staff_key: 'Staff key' },
   scenes: {
