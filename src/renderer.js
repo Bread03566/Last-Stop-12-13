@@ -1190,7 +1190,7 @@ export function drawWorld(canvas, frame) {
     lampSignal(a, 609, 76, frame.time - 0.6, frame.reduced);
   } else if (frame.sceneId === 'ending_escape') {
     const beat = frame.dialogueIndex ?? -1;
-    const ridingHome = beat >= 3 || frame.endingDone;
+    const ridingHome = beat >= 5 || frame.endingDone;
     const bakerWalk = Math.min(age, 1.1);
     const bakerX = 305 - Math.round(bakerWalk * 12);
     person(a, bakerX, platformY, 'baker', {
@@ -1199,11 +1199,12 @@ export function drawWorld(canvas, frame) {
       walk: bakerWalk * 95,
       clock: frame.clock,
       reduced: frame.reduced,
-      reach: beat >= 1 ? 0.65 : 0,
+      reach: beat >= 2 ? 0.75 : 0,
     });
+    if (beat === 2) a.box('#edbb7b', bakerX + 14, 145, 7, 4);
     lampSignal(a, 582, 115, frame.clock, frame.reduced);
-    if (beat === 2) {
-      const pullIn = frame.reduced ? 1 : Math.min(1, (frame.dialogueAge ?? 0) / 1.1);
+    if (beat === 3 || beat === 4) {
+      const pullIn = beat === 4 || frame.reduced ? 1 : Math.min(1, (frame.dialogueAge ?? 0) / 1.1);
       const eased = 1 - (1 - pullIn) ** 3;
       const bikeX = 152 + Math.round(eased * 238);
       angkasBike(a, bikeX, platformY, {
@@ -1230,7 +1231,7 @@ export function drawWorld(canvas, frame) {
     context.restore();
     return;
   } else if (frame.sceneId === 'ending_unknown') {
-    if ((frame.dialogueIndex ?? -1) >= 3 || frame.endingDone) {
+    if ((frame.dialogueIndex ?? -1) >= 4 || frame.endingDone) {
       unknownStationFlash(a, camera, canvas.width, frame);
       context.restore();
       return;
@@ -1248,11 +1249,11 @@ export function drawWorld(canvas, frame) {
     if (daylight > 0.28) {
       const approach = Math.min(age, 2.2);
       const beat = frame.dialogueIndex ?? -1;
-      const shocked = beat === 2;
-      const relieved = beat === 3;
-      const writingLog = beat === 4;
-      const offeringCoffee = beat >= 5;
-      const rawHandoff = offeringCoffee ? (frame.reduced ? 1 : Math.min(1, (frame.dialogueAge ?? 0) / 0.85)) : 0;
+      const shocked = beat === 3 || beat === 4;
+      const relieved = beat === 5;
+      const writingLog = beat === 6;
+      const offeringCoffee = beat >= 7 || frame.endingDone;
+      const rawHandoff = offeringCoffee ? (frame.reduced || frame.endingDone ? 1 : Math.min(1, (frame.dialogueAge ?? 0) / 0.85)) : 0;
       const handoff = 1 - (1 - rawHandoff) ** 3;
       const worker = 236 + Math.round(approach * 22) + Math.round(handoff * 10);
       const walkingIn = !frame.reduced && approach < 2.2;
@@ -1298,11 +1299,11 @@ export function drawWorld(canvas, frame) {
       }
     }
   }
-  const playerFrame = frame.sceneId === 'ending_rescue' && (frame.dialogueIndex ?? -1) >= 0
+  const playerFrame = frame.sceneId === 'ending_rescue' && ((frame.dialogueIndex ?? -1) >= 1 || frame.endingDone)
     ? {
         ...frame,
         facing: -1,
-        pose: (frame.dialogueIndex ?? -1) >= 5 ? 'interact' : 'idle',
+        pose: ((frame.dialogueIndex ?? -1) >= 7 || frame.endingDone) ? 'interact' : 'idle',
       }
     : frame;
   player(a, playerFrame, frame.x);

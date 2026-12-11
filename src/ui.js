@@ -35,7 +35,7 @@ export function createInterface(root) {
             <p>You wake at an empty Manila railway station at 12:13 AM. Check your phone, explore the concourse and night office, and choose how to leave before the unlisted train departs.</p>
           </div>
           <div class="story-card-footer">
-            <p class="story-note">Opening demo · Playable now</p>
+            <p class="story-note" id="demo-endings-note">Opening demo · 0 / 3 endings discovered</p>
             <button type="button" class="primary" id="play-demo-button">Play demo</button>
           </div>
         </article>
@@ -124,8 +124,8 @@ export function createInterface(root) {
           </div>
           <div id="lock-game" role="dialog" aria-labelledby="lock-title" aria-describedby="lock-hint" hidden>
             <div class="lock-header">
-              <p class="lock-eyebrow">JAMMED STAFF LOCK</p>
-              <div class="lock-pins" aria-label="Lock tumblers">
+              <p class="lock-eyebrow" id="lock-eyebrow">JAMMED STAFF LOCK</p>
+              <div class="lock-pins" aria-label="Challenge progress">
                 <span class="lock-pin"></span>
                 <span class="lock-pin"></span>
                 <span class="lock-pin"></span>
@@ -143,6 +143,27 @@ export function createInterface(root) {
               <button type="button" id="lock-cancel-button">Step back</button>
             </div>
           </div>
+          <div id="radio-game" role="dialog" aria-labelledby="radio-title" aria-describedby="radio-hint" hidden>
+            <div class="lock-header">
+              <p class="lock-eyebrow">STATION RADIO · CHANNEL SCAN</p>
+              <span class="radio-freq" id="radio-freq">118.5 MHz</span>
+            </div>
+            <h3 id="radio-title">Find the guard’s frequency</h3>
+            <p id="radio-hint">Use <kbd>←</kbd> <kbd>→</kbd> or the buttons to clear the static, then press <strong>Tune in</strong>.</p>
+            <div class="radio-meter-wrap">
+              <span class="radio-meter-label">SIGNAL</span>
+              <div class="radio-meter"><div class="radio-meter-fill" id="radio-signal"></div></div>
+            </div>
+            <div class="radio-tune-row">
+              <button type="button" id="radio-down-button" aria-label="Decrease frequency">− 0.4</button>
+              <button type="button" class="primary" id="radio-lock-button">Tune in</button>
+              <button type="button" id="radio-up-button" aria-label="Increase frequency">+ 0.4</button>
+            </div>
+            <p id="radio-feedback" class="lock-feedback" role="status" aria-live="polite"></p>
+            <div class="lock-actions">
+              <button type="button" id="radio-cancel-button">Step back</button>
+            </div>
+          </div>
         </div>
         <p class="visually-hidden" id="pickup-status" role="status"></p>
         <div class="information">
@@ -158,9 +179,11 @@ export function createInterface(root) {
           <div id="dialogue-actions"></div>
         </section>
         <section id="ending-summary" aria-labelledby="ending-heading" hidden>
-          <div>
+          <div class="ending-copy">
             <h3 id="ending-heading" tabindex="-1">The End</h3>
             <p id="ending-outcome"></p>
+            <p id="ending-progress" class="ending-progress"></p>
+            <ul id="ending-list" class="ending-list" aria-label="Endings discovered"></ul>
           </div>
           <div class="ending-actions">
             <button type="button" class="primary" id="play-again">Play again</button>
@@ -185,6 +208,7 @@ export function createInterface(root) {
   const settings = find('#game-settings');
   const dashboard = find('#dashboard');
   const dashboardHeading = find('#dashboard-heading');
+  const demoEndingsNote = find('#demo-endings-note');
   const playDemo = find('#play-demo-button');
   const dashboardButton = find('#dashboard-button');
   const endingDashboard = find('#ending-dashboard');
@@ -208,6 +232,9 @@ export function createInterface(root) {
   const pickup = find('#item-pickup');
   const pickupStatus = find('#pickup-status');
   const lockGame = find('#lock-game');
+  const lockEyebrow = find('#lock-eyebrow');
+  const lockTitle = find('#lock-title');
+  const lockHint = find('#lock-hint');
   const lockTrack = find('#lock-track');
   const lockZone = find('#lock-zone');
   const lockNeedle = find('#lock-needle');
@@ -215,25 +242,38 @@ export function createInterface(root) {
   const lockTurn = find('#lock-turn-button');
   const lockCancel = find('#lock-cancel-button');
   const lockPins = root.querySelectorAll('.lock-pin');
+  const radioGame = find('#radio-game');
+  const radioFreq = find('#radio-freq');
+  const radioSignal = find('#radio-signal');
+  const radioFeedback = find('#radio-feedback');
+  const radioDown = find('#radio-down-button');
+  const radioUp = find('#radio-up-button');
+  const radioLock = find('#radio-lock-button');
+  const radioCancel = find('#radio-cancel-button');
   const ending = find('#ending-summary');
+  const endingProgress = find('#ending-progress');
+  const endingList = find('#ending-list');
   let promptInset = 0;
   let promptPosition;
 
   return {
     shell, heading, prompt, stage, canvas, fullscreen, mute,
     playDemo, dashboardButton, endingDashboard, dialogueLine,
-    lockTurn, lockCancel,
+    lockTurn, lockCancel, radioDown, radioUp, radioLock, radioCancel,
     restart: find('#restart-button'),
     playAgain: find('#play-again'),
     interact: find('#interact-button'),
     directions: root.querySelectorAll('[data-move]'),
-    showDashboard(started) {
+    showDashboard(started, discoveredCount = 0) {
       dashboard.hidden = false;
       station.hidden = true;
       settings.hidden = true;
       demoTag.hidden = true;
       mastheadTitle.textContent = 'Unwritten Paths';
       playDemo.textContent = started ? 'Resume demo' : 'Play demo';
+      demoEndingsNote.textContent = discoveredCount > 0
+        ? `Opening demo · ${discoveredCount} / 3 endings discovered`
+        : 'Opening demo · 3 endings to discover';
       dashboardHeading.focus({ preventScroll: true });
     },
     showGame() {
@@ -260,6 +300,7 @@ export function createInterface(root) {
       ending.hidden = true;
       pickup.hidden = true;
       lockGame.hidden = true;
+      radioGame.hidden = true;
       pickupStatus.textContent = '';
     },
     showScene(view, name) {
@@ -274,6 +315,7 @@ export function createInterface(root) {
       ending.hidden = true;
       pickup.hidden = true;
       lockGame.hidden = true;
+      radioGame.hidden = true;
       pickupStatus.textContent = '';
       heading.focus({ preventScroll: true });
     },
@@ -359,16 +401,43 @@ export function createInterface(root) {
     hidePickup() {
       pickup.hidden = true;
     },
-    showEnding(outcome) {
+    showEnding(outcome, currentEnding, discovered = new Set()) {
+      const catalog = [
+        { id: 'escape', title: 'Escape · Angkas Ride', clue: 'Search the Night Office for a key to the staff exit.' },
+        { id: 'unknown', title: 'Unknown · The 12:13 Train', clue: 'Step up to the open carriage doors on Platform 1.' },
+        { id: 'rescue', title: 'Rescue · Wait Until Dawn', clue: 'Check the lit shelter bench at the far end of Platform 1.' },
+      ];
       find('#ending-outcome').textContent = outcome;
+      const count = discovered.size;
+      const remaining = 3 - count;
+      endingProgress.textContent = remaining > 0
+        ? `Ending ${count} of 3 discovered — ${remaining} more ${remaining === 1 ? 'ending' : 'endings'} to find! Play again and try another path.`
+        : 'All 3 endings discovered! Thanks for playing The Last Train demo.';
+      endingList.replaceChildren(...catalog.map(item => {
+        const li = document.createElement('li');
+        const unlocked = discovered.has(item.id);
+        li.className = `ending-chip${unlocked ? ' is-unlocked' : ''}${item.id === currentEnding ? ' is-current' : ''}`;
+        const label = document.createElement('strong');
+        label.textContent = unlocked ? `✓ ${item.title}` : '??? Undiscovered ending';
+        const note = document.createElement('span');
+        note.textContent = unlocked
+          ? (item.id === currentEnding ? 'Just unlocked' : 'Unlocked')
+          : `Hint: ${item.clue}`;
+        li.append(label, note);
+        return li;
+      }));
       ending.hidden = false;
       find('#ending-heading').focus();
     },
-    showLockGame({ pin, zoneStart, zoneWidth, feedback }) {
+    showLockGame({ eyebrow, title, hint, actionLabel, pin, zoneStart, zoneWidth, feedback }) {
       lockGame.hidden = false;
+      if (eyebrow) lockEyebrow.textContent = eyebrow;
+      if (title) lockTitle.textContent = title;
+      if (hint) lockHint.textContent = hint;
+      if (actionLabel) lockTurn.textContent = actionLabel;
       lockZone.style.left = `${zoneStart}%`;
       lockZone.style.width = `${zoneWidth}%`;
-      lockFeedback.textContent = feedback || `Tumbler ${pin + 1} of 3`;
+      lockFeedback.textContent = feedback || `Step ${pin + 1} of 3`;
       lockPins.forEach((el, index) => el.classList.toggle('is-set', index < pin));
       lockTrack.classList.remove('is-hit', 'is-miss');
       lockTurn.focus({ preventScroll: true });
@@ -387,6 +456,23 @@ export function createInterface(root) {
     hideLockGame() {
       lockGame.hidden = true;
       lockTrack.classList.remove('is-hit', 'is-miss');
+    },
+    showRadioGame(freq, strength, feedback) {
+      radioGame.hidden = false;
+      radioFreq.textContent = `${freq.toFixed(1)} MHz`;
+      radioSignal.style.width = `${Math.round(strength * 100)}%`;
+      radioSignal.classList.toggle('is-clear', strength >= 0.92);
+      radioFeedback.textContent = feedback;
+      radioLock.focus({ preventScroll: true });
+    },
+    updateRadioGame(freq, strength, feedback) {
+      radioFreq.textContent = `${freq.toFixed(1)} MHz`;
+      radioSignal.style.width = `${Math.round(strength * 100)}%`;
+      radioSignal.classList.toggle('is-clear', strength >= 0.92);
+      if (feedback !== undefined) radioFeedback.textContent = feedback;
+    },
+    hideRadioGame() {
+      radioGame.hidden = true;
     },
   };
 }

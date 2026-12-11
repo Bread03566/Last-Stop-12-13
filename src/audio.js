@@ -356,6 +356,14 @@ export function createAudio() {
         tone(102, 248, at + 0.06, 1.05, 0.05, { type: 'triangle', filter: ['lowpass', 700], attack: 0.1, release: 0.38 });
         noise(at + 0.12, 0.95, 0.08, ['bandpass', 620], { attack: 0.12, release: 0.4, rate: 1.15 });
         break;
+      case 'radioTune':
+        noise(at, 0.11, 0.085, ['bandpass', 1650, 1.4], { attack: 0.008, release: 0.07 });
+        tone(680, 740, at, 0.06, 0.032, { type: 'sine', attack: 0.006 });
+        break;
+      case 'lampPulse':
+        tone(440, 442, at, 0.24, 0.06, { type: 'triangle', attack: 0.015, release: 0.18 });
+        tone(660, 662, at + 0.05, 0.28, 0.045, { type: 'sine', attack: 0.015, release: 0.2 });
+        break;
     }
   }
 

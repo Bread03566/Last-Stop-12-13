@@ -8,6 +8,7 @@ export const spaces = {
       spot('bench', 115, 'Check phone'),
       spot('grille', 244, 'Try street grille'),
       spot('office', 397, 'Station office', 'inspect_office'),
+      spot('tickets', 508, 'Check ticket booth'),
       spot('platform', 620, 'Platform', 'visit_platform'),
       spot('corridor', 785, 'Staff corridor', 'find_staff_exit'),
     ],
@@ -16,7 +17,9 @@ export const spaces = {
     width: 660, name: 'Night office', spawn: { staff_exit: 568 }, start: 80,
     objects: [
       spot('concourse', 55, 'Concourse', 'return_concourse'),
+      spot('cabinet', 142, 'Check filing cabinet'),
       spot('log', 230, 'Read night log'),
+      spot('radio', 278, 'Tune desk radio'),
       spot('drawer', 328, 'Open STAFF KEY drawer', 'secure_staff_key'),
       spot('platform', 525, 'Platform', 'visit_platform'),
       spot('corridor', 610, 'Staff corridor', 'secure_staff_key'),
@@ -26,6 +29,7 @@ export const spaces = {
     width: 925, name: 'Southbound platform', spawn: { carriage: 338, staff_exit: 88, office: 88 }, start: 115,
     objects: [
       spot('corridor', 55, 'Staff corridor', 'find_staff_exit'),
+      spot('signboard', 225, 'Check timetable'),
       spot('carriage', 420, 'Look inside', 'inspect_carriage'),
       spot('shelter', 750, 'Wait at the bench', 'wait_until_dawn'),
     ],
@@ -35,6 +39,7 @@ export const spaces = {
     objects: [
       spot('office', 58, 'Station office', 'return_office'),
       spot('platform', 212, 'Platform', 'return_platform'),
+      spot('lockers', 365, 'Inspect staff lockers'),
       spot('lock', 580, 'Try staff door', 'unlock_exit'),
     ],
   },

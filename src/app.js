@@ -24,6 +24,12 @@ const LOCK_PINS = [
   { start: 54, width: 24, speed: 84 },
   { start: 22, width: 19, speed: 104 },
 ];
+const DAWN_WAVES = [
+  { start: 30, width: 34, speed: 56 },
+  { start: 48, width: 26, speed: 74 },
+  { start: 26, width: 22, speed: 92 },
+];
+const RADIO_TARGET = 121.3;
 
 let state, view, space, player, dialogue, nearby, visited;
 let clock, sceneStart, trainStart, trainPhase, camera, lastFrame, pickupUntil, muted = false;
@@ -34,6 +40,8 @@ let demoStarted = false;
 let introActive = false;
 let introBeatStart = 0;
 let lockChallenge = null;
+let radioChallenge = null;
+const discoveredEndings = new Set();
 
 new ResizeObserver(([entry]) => {
   const { width, height } = entry.contentRect;
@@ -93,11 +101,12 @@ async function toggleFullscreen() {
 function openDashboard() {
   clearInput();
   closeLockChallenge(false);
+  closeRadioChallenge(false);
   exitFullscreen();
   audio.reset();
   onDashboard = true;
   lastFrame = undefined;
-  ui.showDashboard(demoStarted);
+  ui.showDashboard(demoStarted, discoveredEndings.size);
 }
 
 function openDemo() {
@@ -119,7 +128,7 @@ function openDemo() {
   if (dialogue) {
     renderDialogue();
   } else if (view.ending && visited.ending) {
-    ui.showEnding(moments.outcomes[view.ending]);
+    ui.showEnding(moments.outcomes[view.ending], view.ending, discoveredEndings);
   } else {
     ui.heading.focus({ preventScroll: true });
   }
@@ -162,24 +171,49 @@ function closeLockChallenge(refocus = true) {
   if (refocus) ui.heading.focus({ preventScroll: true });
 }
 
-function openLockChallenge(choiceId) {
+function openTimingChallenge(mode, choiceId) {
   clearInput();
   nearby = undefined;
   ui.showPrompt(null);
-  lockChallenge = { choiceId, pin: 0, pos: 10, dir: 1 };
-  const cfg = LOCK_PINS[0];
+  const stages = mode === 'dawn' ? DAWN_WAVES : LOCK_PINS;
+  const copy = mode === 'dawn'
+    ? {
+        eyebrow: 'SHELTER LAMP · HOLD YOUR GROUND',
+        title: 'Resist the voice on Track 1',
+        hint: 'Press E, Space, or Stay under lamp inside the warm zone to keep steady until sunrise.',
+        actionLabel: 'Stay under lamp',
+        startFeedback: 'Wave 1 of 3 — don’t answer the voice.',
+        hitFeedback: (step) => `Steady! Wave ${step} of 3 — hold on.`,
+        missFeedback: 'The voice pulls at you—wait for the warm lamp zone!',
+        hitCue: 'lampPulse',
+        missCue: 'whisper',
+      }
+    : {
+        eyebrow: 'JAMMED STAFF LOCK',
+        title: 'Turn the Staff key',
+        hint: 'Press E, Space, or Turn key inside the glowing brass zone.',
+        actionLabel: 'Turn key',
+        startFeedback: 'Tumbler 1 of 3 — steady your hand.',
+        hitFeedback: (step) => `Click! Tumbler ${step} of 3.`,
+        missFeedback: 'Jammed! Wait for the glowing brass zone.',
+        hitCue: 'lockHit',
+        missCue: 'lockMiss',
+      };
+  lockChallenge = { mode, stages, copy, choiceId, pin: 0, pos: 10, dir: 1 };
+  const cfg = stages[0];
   ui.showLockGame({
+    ...copy,
     pin: 0,
     zoneStart: cfg.start,
     zoneWidth: cfg.width,
-    feedback: 'Tumbler 1 of 3 — steady your hand.',
+    feedback: copy.startFeedback,
   });
   ui.updateLockNeedle(lockChallenge.pos);
 }
 
 function updateLockChallenge(dt) {
   if (!lockChallenge) return;
-  const cfg = LOCK_PINS[lockChallenge.pin];
+  const cfg = lockChallenge.stages[lockChallenge.pin];
   const speed = motion.matches ? cfg.speed * 0.5 : cfg.speed;
   lockChallenge.pos += lockChallenge.dir * speed * dt;
   if (lockChallenge.pos >= 96) {
@@ -194,32 +228,82 @@ function updateLockChallenge(dt) {
 
 function attemptLockTurn() {
   if (!lockChallenge) return;
-  const cfg = LOCK_PINS[lockChallenge.pin];
+  const { stages, copy } = lockChallenge;
+  const cfg = stages[lockChallenge.pin];
   const hit = lockChallenge.pos >= cfg.start - 2 && lockChallenge.pos <= cfg.start + cfg.width + 2;
   if (!hit) {
-    audio.cue('lockMiss');
-    ui.setLockFeedback('Jammed! Wait for the glowing brass zone.', 'miss');
+    audio.cue(copy.missCue);
+    ui.setLockFeedback(copy.missFeedback, 'miss');
     return;
   }
-  audio.cue('lockHit');
+  audio.cue(copy.hitCue);
   lockChallenge.pin += 1;
-  if (lockChallenge.pin >= LOCK_PINS.length) {
+  if (lockChallenge.pin >= stages.length) {
     const id = lockChallenge.choiceId;
     closeLockChallenge(false);
     choose(id);
     return;
   }
-  const next = LOCK_PINS[lockChallenge.pin];
+  const next = stages[lockChallenge.pin];
   lockChallenge.pos = lockChallenge.pin % 2 ? 92 : 8;
   lockChallenge.dir = lockChallenge.pin % 2 ? -1 : 1;
+  const msg = copy.hitFeedback(lockChallenge.pin + 1);
   ui.showLockGame({
+    ...copy,
     pin: lockChallenge.pin,
     zoneStart: next.start,
     zoneWidth: next.width,
-    feedback: `Click! Tumbler ${lockChallenge.pin + 1} of 3.`,
+    feedback: msg,
   });
-  ui.setLockFeedback(`Click! Tumbler ${lockChallenge.pin + 1} of 3.`, 'hit');
+  ui.setLockFeedback(msg, 'hit');
   ui.updateLockNeedle(lockChallenge.pos);
+}
+
+function radioStrength(freq) {
+  const diff = Math.abs(freq - RADIO_TARGET);
+  return clamp(1 - diff / 2.6, 0.08, 1);
+}
+
+function closeRadioChallenge(refocus = true) {
+  if (!radioChallenge) return;
+  radioChallenge = null;
+  ui.hideRadioGame();
+  if (refocus) ui.heading.focus({ preventScroll: true });
+}
+
+function openRadioChallenge() {
+  clearInput();
+  nearby = undefined;
+  ui.showPrompt(null);
+  radioChallenge = { freq: 118.9 };
+  ui.showRadioGame(radioChallenge.freq, radioStrength(radioChallenge.freq), 'Heavy static… scan for a clear voice.');
+}
+
+function stepRadio(delta) {
+  if (!radioChallenge) return;
+  radioChallenge.freq = Math.round(clamp(radioChallenge.freq + delta, 118.1, 123.7) * 10) / 10;
+  const strength = radioStrength(radioChallenge.freq);
+  audio.cue('radioTune');
+  const feedback = strength >= 0.92
+    ? 'Signal locked! A frantic voice is coming through—press Tune in!'
+    : strength >= 0.65
+      ? 'Getting closer… a voice is breaking through the static.'
+      : 'Mostly rain static… keep scanning.';
+  ui.updateRadioGame(radioChallenge.freq, strength, feedback);
+}
+
+function confirmRadioTune() {
+  if (!radioChallenge) return;
+  const strength = radioStrength(radioChallenge.freq);
+  if (strength < 0.92) {
+    audio.cue('lockMiss');
+    ui.updateRadioGame(radioChallenge.freq, strength, 'Too much static! Keep tuning until the signal bar fills.');
+    return;
+  }
+  audio.cue('reply');
+  visited.radioTuned = true;
+  closeRadioChallenge(false);
+  speak(moments.radioFound);
 }
 
 function isTyping() {
@@ -286,7 +370,11 @@ function renderDialogue() {
     ? [
         { label: active.choice.label, run: stillCurrent(() => {
           closeDialogue(false);
-          choose(active.choice.id);
+          if (active.choice.id === 'wait_until_dawn') {
+            openTimingChallenge('dawn', active.choice.id);
+          } else {
+            choose(active.choice.id);
+          }
         }), primary: true },
         { label: 'Cancel', run: stillCurrent(() => closeDialogue(false)) },
       ]
@@ -321,6 +409,7 @@ function speak(pages, options = {}) {
 function enterScene(previous) {
   closeDialogue(false);
   closeLockChallenge(false);
+  closeRadioChallenge(false);
   clearInput();
   view = getViewModel(story, state);
   space = spaces[state.sceneId];
@@ -424,6 +513,14 @@ function interact() {
       }
       break;
     case 'grille': speak(moments.grille); break;
+    case 'tickets': speak(moments.tickets); break;
+    case 'cabinet': speak(moments.cabinet); break;
+    case 'radio':
+      if (visited.radioTuned) speak(moments.radioFound);
+      else openRadioChallenge();
+      break;
+    case 'lockers': speak(moments.lockers); break;
+    case 'signboard': speak(moments.signboard); break;
     case 'log': speak(moments.log, { inspection: { kind: 'log' } }); break;
     case 'drawer':
       audio.cue('latch');
@@ -464,7 +561,7 @@ function interact() {
       break;
     case 'lock':
       if (state.inventory.includes('staff_key')) {
-        openLockChallenge(choice.id);
+        openTimingChallenge('lock', choice.id);
         break;
       }
       choose(choice.id);
@@ -528,7 +625,7 @@ function cameraTarget() {
 }
 
 function updatePlayer(dt) {
-  const direction = dialogue || lockChallenge || view.ending || !visited.stood ? 0 : directionHeld();
+  const direction = dialogue || lockChallenge || radioChallenge || view.ending || !visited.stood ? 0 : directionHeld();
   const before = player.x;
   const phoneInReach = state.sceneId === 'arrival' && !visited.checked;
   const min = phoneInReach ? space.start - 15 : space.min ?? 24;
@@ -588,20 +685,25 @@ function updateCues() {
   }
   if (view.ending && !visited.ending && clock - sceneStart > (motion.matches ? 0.25 : 1.65)) {
     visited.ending = true;
+    discoveredEndings.add(view.ending);
     speak(moments.endings[view.ending], {
       dismissible: false,
       inspections: view.ending === 'escape' ? { 1: streetPhone }
-        : view.ending === 'unknown' ? { 3: stationPhone } : undefined,
-      done: () => ui.showEnding(moments.outcomes[view.ending]),
+        : view.ending === 'unknown' ? { 5: stationPhone } : undefined,
+      done: () => ui.showEnding(moments.outcomes[view.ending], view.ending, discoveredEndings),
       onPage(index) {
         if (view.ending === 'escape') {
           if (index === 1) audio.cue('reply');
-          if (index === 2) audio.cue('angkasArrive');
-          if (index === 3) audio.cue('angkasRide');
+          if (index === 3) audio.cue('angkasArrive');
+          if (index === 4) audio.cue('pa');
+          if (index === 5) audio.cue('angkasRide');
         } else if (view.ending === 'unknown') {
           if (index === 0) audio.cue('aura');
-          if (index === 2) audio.cue('whisper');
-          if (index === 3) audio.cue('flash');
+          if (index === 3) audio.cue('whisper');
+          if (index === 4) audio.cue('flash');
+        } else if (view.ending === 'rescue') {
+          if (index === 0) audio.cue('depart');
+          if (index === 7) audio.cue('reply');
         }
       },
     });
@@ -615,7 +717,7 @@ function updateCues() {
 function updatePrompt() {
   nearby = undefined;
   let distance = 34;
-  if (!dialogue && !lockChallenge) {
+  if (!dialogue && !lockChallenge && !radioChallenge) {
     for (const target of space.objects) {
       const gap = Math.abs(player.x - target.x);
       if (gap > distance) continue;
@@ -685,6 +787,22 @@ window.addEventListener('keydown', event => {
     }
     return;
   }
+  if (radioChallenge) {
+    if (key === 'ArrowLeft' || key === 'a') {
+      event.preventDefault();
+      stepRadio(-0.4);
+    } else if (key === 'ArrowRight' || key === 'd') {
+      event.preventDefault();
+      stepRadio(0.4);
+    } else if (key === 'e' || key === ' ') {
+      event.preventDefault();
+      if (!event.repeat) confirmRadioTune();
+    } else if (key === 'Escape') {
+      event.preventDefault();
+      closeRadioChallenge(true);
+    }
+    return;
+  }
   if (directions.has(key) && !dialogue && !view.ending) {
     event.preventDefault();
     keys.add(key);
@@ -740,6 +858,10 @@ ui.lockTurn.addEventListener('click', () => {
   attemptLockTurn();
 });
 ui.lockCancel.addEventListener('click', () => closeLockChallenge(true));
+ui.radioDown.addEventListener('click', () => { audio.unlock(); stepRadio(-0.4); });
+ui.radioUp.addEventListener('click', () => { audio.unlock(); stepRadio(0.4); });
+ui.radioLock.addEventListener('click', () => { audio.unlock(); confirmRadioTune(); });
+ui.radioCancel.addEventListener('click', () => closeRadioChallenge(true));
 ui.playDemo.addEventListener('click', openDemo);
 for (const button of [ui.dashboardButton, ui.endingDashboard]) {
   button.addEventListener('click', openDashboard);

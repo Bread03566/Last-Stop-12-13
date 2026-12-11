@@ -19,6 +19,27 @@ export const moments = {
   grille: [
     ['Street grille', 'It’s padlocked from the street side. Try the lit station office. Someone might have left a key.'],
   ],
+  tickets: [
+    ['Ticket booth · Closed', 'Behind the glass sits a half-finished cup of instant coffee and the night guard’s clipboard.'],
+    ['Guard’s sticky note', '“11:55 PM — Heard someone humming on Platform 1 after closing. Going to check the tracks.” His pen is still uncapped beside the note.'],
+  ],
+  cabinet: [
+    ['Filing cabinet · Incident folder', 'Three clipped reports from 2021, 2023, and last year. Every single one happened after midnight when a commuter fell asleep on the concourse bench.'],
+    ['Station memo', '“REMINDER: Clear the concourse and lock the street grille before 12:10 AM. Do NOT answer any unscheduled arrival on Track 1.”'],
+  ],
+  radioFound: [
+    ['Desk radio · 121.3 MHz', 'Through the hiss, a frantic voice breaks in—it’s the missing night guard. “—if anyone is still inside Sta. Brigida, do NOT board the 12:13 train!”'],
+    ['Desk radio · Static', '“It copies the last voice you were thinking of. Either stay under the platform lamp until sunrise, or grab the Staff key from my desk and force the corridor door!”'],
+    ['Desk radio · Dead air', 'The frequency collapses into cold rain static. You’re on your own—but now you know how to survive.'],
+  ],
+  lockers: [
+    ['Staff lockers', 'One locker hangs half-open. Inside, the night guard’s flashlight is still switched on, its beam trembling against a taped crew photo.'],
+    ['You', 'He didn’t just leave his shift early. Something drew him out onto the platform before I even woke up.'],
+  ],
+  signboard: [
+    ['Departure board', 'Every scheduled train ended at 11:45 PM. Only the bottom line flickers: 12:13 AM — SA DULO.'],
+    ['You', 'There is no 12:13 service on the timetable. Whatever is pulling into Platform 1 shouldn’t be here.'],
+  ],
   log: [
     ['Night log', 'Three reports, all from different nights. Each says the train arrived at 12:13.'],
     ['Night log · A torn page', '“The sign said SA DULO. I heard my mother calling from an empty carriage.”'],
@@ -50,23 +71,29 @@ export const moments = {
   endings: {
     escape: [
       ['Bakery lane · Outside', 'The rusted bolt finally snaps back! You shove the staff door open and stumble into the rain as the heavy stillness of Sta. Brigida breaks behind you.'],
-      ['Phone · 12:14 AM', 'Your phone buzzes as signal bars flood back. The draft to Ma is still waiting—and you quickly book an Angkas mototaxi to pick you up by the corner bakery.'],
-      ['Angkas rider · Curbside', 'A cyan-helmeted Angkas rider pulls up through the rain and hands you a spare helmet. “Going home, boss? Good thing you got out—that station’s been closed since midnight. Hop on!”'],
-      ['Main road · Heading home', 'You click the helmet strap, climb on behind the rider, and speed off down the wet Manila road as the station’s loudspeaker fades into the rain.'],
+      ['Phone · 12:14 AM', 'Your phone buzzes as signal bars flood back. You finally hit send on your text to Ma—then quickly book an Angkas mototaxi to pick you up by the corner bakery.'],
+      ['Corner bakery · Baker', 'The baker waves you under his awning and presses a warm pan de sal into your hand. “You came out of the staff door? That station locked up at midnight—nobody’s seen the guard since.”'],
+      ['Angkas rider · Curbside', 'Headlights slice through the rain as a cyan-helmeted Angkas rider pulls up and hands you a spare helmet. “Going home, boss? Good thing you got out of there. Hop on!”'],
+      ['Loudspeaker · Fading behind you', 'Across the wet lane, the station speaker crackles one last time with a hollow echo. The rider shakes his head, revs the throttle, and nods toward the main road.'],
+      ['Main road · Heading home', 'You click the helmet strap, climb on behind the rider, and speed off into the Manila night. In your pocket, your phone buzzes—Ma replied: “Ingat ka, anak. I’ll wait by the gate.”'],
     ],
     unknown: [
       ['Inside the carriage · Heavy aura', 'The doors seal shut behind you. A heavy, freezing aura presses down on the carriage as the overhead lights flicker and dim.'],
-      ['Empty carriage', 'You look down the aisle—every bench is empty. You are the only living person on board. Whatever called in Ma’s voice was a spirit luring you inside.'],
-      ['Eerie whisper', '“You can’t escape here. You will be stuck here forever.” The doors refuse to budge as the train pulls into the dark.'],
-      ['Sta. Brigida · Next morning', 'At dawn, the morning staff finds you motionless on the concourse bench—gone without a sound. Beside your hand, your phone screen still glows with the undelivered message to Ma.'],
+      ['Empty carriage', 'You walk down the aisle—every single bench is empty. You are the only living person on board. Whatever called in Ma’s voice was a spirit luring you inside.'],
+      ['The spirit in the aisle', 'A pale figure drifts at the far end of the car. Outside the windows, your street blurs and stretches into an endless, pitch-black tunnel.'],
+      ['Eerie whisper', '“You can’t escape here. You will be stuck here forever.” The doors refuse to budge as the train vanishes into the dark.'],
+      ['Sta. Brigida · 05:42 AM', 'At dawn, the morning staff unlocks the station and stops cold. You are slumped motionless on the concourse bench—gone without a sound inside a locked station with no guard on duty.'],
+      ['Phone · Still glowing', 'Beside your hand on the bench, your phone screen still glows in the quiet morning light. The message to Ma never went through.'],
     ],
     rescue: [
-      ['Dawn · First shift staff', 'The morning staff unlocks the gate and stops short when she sees you under the shelter lamp. “Excuse me—why are you still here at the station?”'],
+      ['Under the shelter lamp', 'You steady your breathing and refuse to look at the open doors. After a long, suffocating silence, the 12:13 train chimes once and pulls away into the rain without you.'],
+      ['Dawn · First shift staff', 'Sunlight finally spills over the tracks. The morning staff unlocks the gate and stops short when she sees you under the lamp. “Excuse me—why are you still here at the station?”'],
       ['You', '“I worked overtime and tried to catch the last train. I woke up at 12:13 AM—the gate was chained, the loudspeaker repeated a text I never sent, and an empty train pulled in using my mother’s voice.”'],
-      ['First shift · Shocked', 'Her eyes go wide. “Wait—that’s impossible. The station is supposed to be completely empty after closing, and a night guard should have been here. That’s weird… there was no guard at all?”'],
-      ['First shift · Relieved', 'She lets out a shaky sigh of relief. “Thank goodness you stayed put. There’s no train scheduled at 12:13—we don’t know what would have happened if you’d taken it.”'],
-      ['Night log', 'You write down everything you heard so she can call control, close the platform, and post a warning for the crew.'],
-      ['First shift · Coffee on the house', 'She hands you a steaming cup of coffee from the staff counter. “Here—it’s on the house. Take a breather and get some rest once you’re home. You’ve earned it.”'],
+      ['First shift · Shocked', 'Her eyes go wide. “Wait—that’s impossible. The station is supposed to be completely empty after closing, and a night guard should have been here all night. That’s weird… there was no guard at all?”'],
+      ['You', '“His clipboard and half-drunk coffee were still inside the booth. His note said he went to check singing on Platform 1 right before midnight.” She pales and immediately radios control.'],
+      ['First shift · Relieved', 'After sealing Platform 1, she lets out a shaky sigh of relief. “Thank goodness you stayed under the lamp. There’s no train scheduled at 12:13—we don’t know what would have happened if you’d taken it.”'],
+      ['Night log', 'You write down everything you heard in the night log so the crew can warn future late commuters and investigate what happened to the guard.'],
+      ['First shift · Coffee on the house', 'She returns from the staff counter and hands you a steaming cup of coffee. “Here—it’s on the house. Take a breather and get some rest once you’re home. You’ve had a long night.”'],
     ],
   },
   outcomes: {
