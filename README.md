@@ -26,6 +26,8 @@ Press **E** to stand, then check your phone. Walk with **Left/Right** or **A/D**
 
 Audio starts after your first interaction. **Mute audio** silences the soundscape, and captions carry the story and sound cues. **Restart** clears the current journey. Reloading the page also starts a fresh game.
 
+Checking the phone shows its screen on the left, and reading the night log opens the book there. Use **Continue** or **E** to read the next entry. Picking up a new item shows an animated notice and adds it to **Pockets**. After the final dialogue, **The End** explains what happened and offers **Play again**.
+
 The pixel art, sprite animation, sound effects, and music were created for this demo. Art is drawn in Canvas 2D, and audio is synthesized locally with Web Audio. PA and character dialogue appear as captions with sound cues.
 
 All three endings and the recovery route from the locked exit are documented in [the spoiler route guide](docs/story-map.md).

@@ -814,7 +814,7 @@ export function drawWorld(canvas, frame) {
   } else if (frame.sceneId === 'staff_exit') {
     lampSignal(a, 609, 76, frame.time - 0.6, frame.reduced);
   } else if (frame.sceneId === 'ending_escape') {
-    const bakerX = 346 - Math.round(Math.min(age, 1.1) * 15);
+    const bakerX = 379 - Math.round(Math.min(age, 1.1) * 15);
     person(a, bakerX, platformY, 'baker', age <= 1.2 ? 1 : -4);
     if (age > 1.2) a.box('#edbb7b', bakerX - 16, 153, 7, 4);
     lampSignal(a, 582, 115, frame.clock, frame.reduced);
@@ -829,7 +829,12 @@ export function drawWorld(canvas, frame) {
     if (daylight > 0.28) {
       const worker = 271 + Math.round(Math.min(age, 2.6) * 13);
       person(a, worker, platformY, 'worker', age < 2.35 ? 0 : -3);
-      if (age > 2.3) a.box('#f1d2a4', worker + 11, 150, 5, 7);
+      if (age > 2.3) {
+        a.box('#493e32', worker + 10, 148, 10, 10);
+        a.box('#f1d2a4', worker + 12, 149, 7, 7);
+        a.box('#a38a60', worker + 13, 152, 5, 1);
+        a.box('#a38a60', worker + 13, 154, 4, 1);
+      }
     }
   }
   player(a, frame, frame.x);

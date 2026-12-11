@@ -3,33 +3,38 @@ const unsentText = 'Pauwi na po, Ma.';
 // Lines delivered by exploring and handling objects. The scene graph below
 // continues to own navigation, inventory, and the three ending decisions.
 export const moments = {
+  opening: 'You wake at Sta. Brigida Station at 12:13 AM. Check your phone, then find a way home.',
   phone: [['Phone buzzes · Draft to Ma', unsentText], ['Phone · No signal', 'Message unsent.']],
   broadcast: [
     ['Loudspeaker · Crackling voice', unsentText],
     ['Loudspeaker · Recorded warning', 'Huwag sumakay. Do not board the approaching train.'],
+    ['You', 'I never sent that text. The first voice read it word for word, and a different voice told me to stay off the train.'],
+    ['You', 'The street grille is shut. I’ll look for a way out in the lit office or for help on the platform.'],
   ],
-  grille: [['Street grille', 'The padlock is on the other side. A lit window across the lane says PAN DE SAL.']],
+  grille: [
+    ['Street grille', 'It’s padlocked from the street side. Try the lit station office. Someone might have left a key.'],
+  ],
   log: [
-    ['Night log', 'Three different dates. Every entry is stamped 12:13.'],
-    ['Night log · A torn page', '“SA DULO. It used my mother’s voice.”'],
-    ['Night log · In blue ink', '“Stayed under the platform lamp. At dawn the train was gone.”'],
+    ['Night log', 'Three reports, all from different nights. Each says the train arrived at 12:13.'],
+    ['Night log · A torn page', '“The sign said SA DULO. I heard my mother calling from an empty carriage.”'],
+    ['Night log · In blue ink', '“I stayed under the platform lamp. The train left before the morning crew came.”'],
   ],
-  drawer: [['Staff drawer', 'You take the brass key. An arrow inside the drawer points through the service passage.']],
-  drawerEmpty: [['Staff drawer', 'The hook is empty. The key is in your pocket.']],
+  drawer: [['Staff drawer', 'The brass key opens the staff door. Take the service passage to the corridor, then follow it to the exit.']],
+  drawerEmpty: [['Staff drawer', 'You already have the key. The service passage still leads to the staff corridor.']],
   threshold: [
-    ['Carriage · Ma’s voice', '“Anak, I left the light on.”'],
-    ['Threshold', 'That sounds like the Ma who used to wait by your old green gate. You can step back to the platform on your left.'],
+    ['Inside the carriage · A voice like Ma’s', '“Anak, I left the light on.”'],
+    ['You', 'The carriage is empty. That’s the train using Ma’s voice. I’m still on the platform. I can step back to the left.'],
   ],
-  board: [['Carriage threshold', 'The warning crackles again. The platform is still here. Will you board?']],
-  shelter: [['Notice · Unang biyahe / First service', 'The morning crew opens the grille at dawn. Wait here under the lamp?']],
+  board: [['Carriage threshold', 'Something inside is calling in Ma’s voice. If you board, the doors may close behind you. Board anyway?']],
+  shelter: [['Notice · Unang biyahe / First service', 'The morning crew unlocks the street grille at dawn. Stay under the lamp and wait for them?']],
   captions: {
     rain: 'Rain taps on the roof.',
     office: 'The fluorescent tube hums.',
     corridor: 'Traffic murmurs outside.',
     crossing: 'A crossing bell rings beyond the staff door.',
     rail: 'A low rail hum grows into a brake squeal.',
-    doors: 'A chime sounds. One door opens. The display reads SA DULO.',
-    humming: 'Someone inside is humming Ma’s kitchen song.',
+    doors: 'A chime sounds. One door opens under SA DULO, “To the end.”',
+    humming: 'Ma’s kitchen song is coming from inside the carriage.',
     threshold: 'The humming stops at the threshold.',
     depart: 'The doors close. The train pulls away.',
     dawn: 'The rails fall quiet as daylight reaches the shelter.',
@@ -37,20 +42,26 @@ export const moments = {
   },
   endings: {
     escape: [
-      ['Bakery lane · Baker', '“Mainit pa.” He puts a warm pan de sal in your hand.'],
-      ['Phone · Message delivered', 'Ma: “I’ll leave the light on.”'],
-      ['Phone · 12:14 AM', 'You call anyway. She answers on the first ring. “Kumain ka na?”'],
+      ['Bakery lane', 'The Staff key gets you into the lane. You cross to the bakery, and the baker presses a warm pan de sal into your hand.'],
+      ['Phone · 12:14 AM', 'Your phone buzzes as the signal comes back. The message to Ma is still a draft.'],
+      ['Loudspeaker · Across the lane', unsentText],
+      ['Bakery lane · Baker', '“I heard it too. Come on, the driver can take you home.” He waves over a tricycle. You give the driver your address and ride away.'],
     ],
     unknown: [
-      ['Carriage display · UUWI KA NA', 'The train passes your childhood house. The green gate is whole.'],
-      ['Outside · A child in your old slippers', '“Ma! There’s someone on the train.” The child has your face.'],
-      ['Inside', 'The train slows. The doors stay shut.'],
+      ['Carriage display · UUWI KA NA', '“You’re going home.” The train passes your childhood house. The green gate is whole, though it came down years ago.'],
+      ['Outside · A child in your old slippers', '“Ma! There’s someone on the train.” It’s you as a child, looking straight at you.'],
+      ['Inside', 'The train is showing you the past. It slows, but the doors stay locked. You can’t get off.'],
     ],
     rescue: [
-      ['First shift', 'A woman in a reflective vest brings salabat. She lends you her phone. Ma says she’s coming.'],
-      ['First shift · Attendant', '“The warning is my recording. My brother boarded. He thought he heard me calling him.”'],
-      ['Night log', 'She writes your name under WAITED FOR HELP. The time she puts down is 12:13.'],
+      ['Dawn · Under the shelter lamp', 'You stay on the platform until sunrise. The last train leaves without you. When the attendant arrives, you tell her exactly what you heard.'],
+      ['First shift · Attendant', '“There’s no train scheduled at 12:13. I’ll close the platform and call control. Can you write down what it said?”'],
+      ['Night log', 'You write, “It repeated a text I never sent. It can sound like someone you love.” The attendant locks the platform gate, posts a warning, and walks you out through the main entrance.'],
     ],
+  },
+  outcomes: {
+    escape: 'You escaped through the staff door and caught a ride home.',
+    unknown: 'You boarded the last train and couldn’t get off.',
+    rescue: 'You waited for dawn, reported the train, and helped close the platform to keep others safe.',
   },
 };
 
@@ -124,10 +135,10 @@ export const story = {
       ]
     },
     ending_escape: {
-      title: 'The Road Home',
+      title: 'Across the Lane',
       paragraphs: [
-        'The key turns. On the lane, the baker sees you shivering and presses a warm pan de sal into your hand. Your phone catches a signal. The text that the station kept reading finally goes through.',
-        'Ma writes back, “I’ll leave the light on.” It’s almost what the train said. You call her anyway. She answers on the first ring and asks if you’ve eaten. By the time you reach the main road, there’s a 12:14 on your phone.'
+        'The Staff key opens the door. You cross to the bakery, where the baker hands you a warm pan de sal. Your phone gets a signal and ticks over to 12:14 AM.',
+        'The station loudspeaker repeats the draft again. You still haven’t sent it, and the baker hears it too. He flags down a tricycle. You give the driver your address and ride away.'
       ],
       ending: 'escape',
       choices: []
@@ -142,10 +153,10 @@ export const story = {
       choices: []
     },
     ending_rescue: {
-      title: 'The First Shift',
+      title: 'Platform Closed',
       paragraphs: [
-        'By dawn the tracks are empty. A woman in a reflective vest unlocks the grille, pours you a cup of salabat, and lends you her phone. When Ma answers, you tell her where you are. She says she’s coming.',
-        'You ask about the two voices. “The warning is my recording,” she says. “I made it after my brother got on. He thought he heard me calling him.” She opens the station log, writes 12:13, and adds your name under the heading WAITED FOR HELP.'
+        'You stay on the platform until dawn. The train leaves without you. When the attendant arrives, you tell her about the voice and the unsent text.',
+        'The attendant calls control and closes the platform. You record what happened in the night log so the crew can warn others. She walks you out through the main gate.'
       ],
       ending: 'rescue',
       choices: []

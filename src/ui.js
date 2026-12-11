@@ -26,7 +26,31 @@ export function createInterface(root) {
         <div id="stage">
           <canvas id="world" width="512" height="220" aria-hidden="true"></canvas>
           <button type="button" id="prompt" hidden><kbd aria-hidden="true">E</kbd><span></span></button>
+          <div id="phone-view" aria-hidden="true" hidden>
+            <div class="phone-screen">
+              <div class="phone-status"><span id="phone-time"></span><span id="phone-signal"></span></div>
+              <p class="phone-recipient">Ma</p>
+              <p id="phone-message" class="phone-message"></p>
+              <p class="phone-unsent">Not sent</p>
+            </div>
+          </div>
+          <div id="log-view" aria-hidden="true" hidden>
+            <div class="log-cover-page">
+              <p class="log-station">Sta. Brigida</p>
+              <p class="log-title">Night<br>log</p>
+              <p id="log-page-number" class="log-station"></p>
+            </div>
+            <div class="log-entry-page">
+              <p id="log-heading" class="log-station"></p>
+              <p id="log-entry"></p>
+            </div>
+          </div>
+          <div id="item-pickup" aria-hidden="true" hidden>
+            <span class="pickup-key"></span>
+            <p></p>
+          </div>
         </div>
+        <p class="visually-hidden" id="pickup-status" role="status"></p>
         <div class="information">
           <p id="caption" role="status" aria-live="polite"></p>
           <p class="inventory"><span>POCKETS</span> <strong id="inventory"></strong></p>
@@ -37,6 +61,13 @@ export function createInterface(root) {
             <p id="line"></p>
           </div>
           <div id="dialogue-actions"></div>
+        </section>
+        <section id="ending-summary" aria-labelledby="ending-heading" hidden>
+          <div>
+            <h3 id="ending-heading" tabindex="-1">The End</h3>
+            <p id="ending-outcome"></p>
+          </div>
+          <button type="button" class="primary" id="play-again">Play again</button>
         </section>
         <div class="controls" aria-label="Player controls">
           <div class="directions">
@@ -60,12 +91,18 @@ export function createInterface(root) {
   const mute = find('#mute-button');
   const stage = find('#stage');
   const canvas = find('#world');
+  const phone = find('#phone-view');
+  const log = find('#log-view');
+  const pickup = find('#item-pickup');
+  const pickupStatus = find('#pickup-status');
+  const ending = find('#ending-summary');
   let promptInset = 0;
   let promptPosition;
 
   return {
     heading, prompt, stage, canvas, mute,
     restart: find('#restart-button'),
+    playAgain: find('#play-again'),
     interact: find('#interact-button'),
     directions: root.querySelectorAll('[data-move]'),
     showScene(view, name) {
@@ -77,6 +114,9 @@ export function createInterface(root) {
       time.textContent = view.ending === 'escape' ? '12:14 AM'
         : view.ending === 'rescue' ? 'DAWN' : view.ending === 'unknown' ? '—:—' : '12:13 AM';
       controls.hidden = Boolean(view.ending);
+      ending.hidden = true;
+      pickup.hidden = true;
+      pickupStatus.textContent = '';
       heading.focus({ preventScroll: true });
     },
     setCaption(text) {
@@ -105,9 +145,22 @@ export function createInterface(root) {
         promptPosition = rounded;
       }
     },
-    showDialogue(page, buttons, focus = true) {
+    showDialogue(page, buttons, { inspection, index, total }) {
       find('#speaker').textContent = page[0];
       find('#line').textContent = page[1];
+      phone.hidden = inspection?.kind !== 'phone';
+      log.hidden = inspection?.kind !== 'log';
+      if (!phone.hidden) {
+        find('#phone-time').textContent = inspection.time;
+        find('#phone-signal').textContent = inspection.signal;
+        find('#phone-message').textContent = inspection.message;
+      }
+      if (!log.hidden) {
+        const [, note] = page[0].split(' · ');
+        find('#log-heading').textContent = note ?? 'Reports';
+        find('#log-page-number').textContent = `${index + 1} / ${total}`;
+        find('#log-entry').textContent = page[1];
+      }
       actions.replaceChildren(...buttons.map(({ label, run, primary }) => {
         const button = document.createElement('button');
         button.type = 'button';
@@ -117,11 +170,27 @@ export function createInterface(root) {
         return button;
       }));
       dialogue.hidden = false;
-      if (focus) actions.firstElementChild.focus({ preventScroll: false });
+      actions.firstElementChild.focus();
     },
     hideDialogue() {
       dialogue.hidden = true;
+      phone.hidden = true;
+      log.hidden = true;
       actions.replaceChildren();
+    },
+    showPickup(item) {
+      const text = `${item} acquired`;
+      pickup.querySelector('p').textContent = text;
+      pickup.hidden = false;
+      pickupStatus.textContent = text;
+    },
+    hidePickup() {
+      pickup.hidden = true;
+    },
+    showEnding(outcome) {
+      find('#ending-outcome').textContent = outcome;
+      ending.hidden = false;
+      find('#ending-heading').focus();
     },
   };
 }

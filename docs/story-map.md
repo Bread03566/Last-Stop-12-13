@@ -23,21 +23,21 @@ Exactly eight scenes form five playable spaces and three endings. Inventory cont
 | `carriage` | `board_train` | `ending_unknown` | Explicitly choose to board |
 | `carriage` | `step_back` | `platform` | Remain at the station |
 
-The three ending scenes have no story choices. The interface provides Restart throughout play, including at endings. Restart or refreshing the page clears the inventory and returns to `arrival`.
+The three ending scenes have no story choices. After the last dialogue, an ending notice names the outcome and offers a restart. Restart or refreshing the page clears the inventory and returns to `arrival`.
 
 ## Key acquisition and revisits
 
-Walk to the desk in the office and interact with **Open STAFF KEY drawer** (`secure_staff_key`). Close its description to take the key through the service passage to the corridor. This is the only grant in the story. The drawer is empty on revisits and still leads into the corridor. Repeat grants are deduplicated by the engine.
+Walk to the desk in the office and interact with **Open STAFF KEY drawer** (`secure_staff_key`). Close its description to take the key through the service passage to the corridor. A pickup notice confirms that the key is in your pockets. This is the only grant in the story. The drawer is empty on revisits and still leads into the corridor. Repeat grants are deduplicated by the engine.
 
 Office prose describes the labeled drawer without claiming that a key remains inside after collection. No prose consumes the key. The staff-exit escape alone requires it, and the blocked explanation points back to the office. Revisited arrival, platform, and carriage scenes describe a continuing situation rather than claiming a new arrival on every visit.
 
 ## Reproducible routes from a fresh game
 
-Stand up and check the phone by the bench. Start walking to hear the draft repeated over the PA, then advance to the boarding warning.
+Stand up and check the phone by the bench. The phone shows an unsent draft to Ma. Start walking to hear the PA repeat the draft, followed by a separate recording warning you to stay off the train.
 
-1. **Escape — The Road Home.** Interact with the lit office door, inspect the log, and open the STAFF KEY drawer. In the staff corridor, walk right to the crossing and unlock the door.
+1. **Escape — Across the Lane.** Interact with the lit office door, inspect the log, and open the STAFF KEY drawer. In the staff corridor, walk right to the crossing and unlock the door.
 2. **Unknown — Beyond the Timetable.** Take the platform doorway from the concourse. Approach the open carriage and look inside. After Ma’s voice, interact at the threshold and confirm boarding. To return to the platform instead, cancel the confirmation and walk left to the **Step back** prompt.
-3. **Rescue — The First Shift.** On the platform, walk past the carriage to the amber shelter lamp. Interact with the bench notice and confirm that you want to wait until dawn.
+3. **Rescue — Platform Closed.** On the platform, walk past the carriage to the amber shelter lamp. Interact with the bench notice and confirm that you want to wait until dawn.
 
 ## Recovery from the locked exit
 
@@ -49,4 +49,4 @@ Alternatively, `return_platform` leads to the shelter and the rescue route, or t
 
 The office log records past encounters at 12:13, including someone hearing their mother’s voice and someone who stayed safely under the lamp. The platform notice gives the morning crew’s arrival time. The office sketch and exit window show the route to the street. The carriage gives the player a personal reason to board and a clear chance to step back.
 
-The escape ending delivers the text and shows the clock moving past 12:13. The boarding ending makes the train’s promise literal by taking the player past their childhood self. The rescue ending reveals who recorded the warning and why.
+In the escape ending, the player reaches the street, where the baker also hears the station repeating the draft and helps them get a tricycle home. Boarding brings the player past a glimpse of their childhood home, but the doors stay locked. Waiting until dawn lets the player report the train to the attendant, who closes the platform and walks the player out through the main gate.

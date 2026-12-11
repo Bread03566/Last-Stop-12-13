@@ -16,9 +16,12 @@ const TRAIN_OPEN = 2.8;
 const SPEED = 126;
 const STEP_LENGTH = 36;
 const clamp = (value, min, max) => Math.min(Math.max(value, min), max);
+const phone = { kind: 'phone', message: moments.phone[0][1] };
+const stationPhone = { ...phone, time: '12:13 AM', signal: 'No signal' };
+const streetPhone = { ...phone, time: '12:14 AM', signal: 'Signal restored' };
 
 let state, view, space, player, dialogue, nearby, visited;
-let clock, sceneStart, trainStart, trainPhase, camera, lastFrame, muted = false;
+let clock, sceneStart, trainStart, trainPhase, camera, lastFrame, pickupUntil, muted = false;
 let viewport = 512;
 
 new ResizeObserver(([entry]) => {
@@ -75,7 +78,11 @@ function renderDialogue() {
     active.onPage?.(active.index);
     active.played = active.index;
   }
-  ui.showDialogue(page, buttons);
+  ui.showDialogue(page, buttons, {
+    inspection: active.inspections?.[index] ?? active.inspection,
+    index,
+    total: active.pages.length,
+  });
 }
 
 function speak(pages, options = {}) {
@@ -100,6 +107,7 @@ function enterScene(previous) {
   nearby = undefined;
   ui.showPrompt(null);
   sceneStart = clock;
+  pickupUntil = undefined;
   visited.crossing = false;
   camera = cameraTarget();
   audio.enter(state.sceneId);
@@ -107,7 +115,8 @@ function enterScene(previous) {
 
   switch (state.sceneId) {
     case 'arrival':
-      caption('rain');
+      if (!visited.stood) ui.setCaption(moments.opening);
+      else caption('rain');
       break;
     case 'office':
       caption('office');
@@ -149,8 +158,14 @@ function choose(choiceId) {
     return;
   }
   const previous = state.sceneId;
+  const acquired = next.inventory.find(item => !state.inventory.includes(item));
   state = next;
   enterScene(previous);
+  if (acquired) {
+    ui.showPickup(story.items[acquired]);
+    pickupUntil = clock + 3;
+    audio.cue('reply');
+  }
 }
 
 function labelFor(target) {
@@ -179,11 +194,11 @@ function interact() {
         visited.checked = true;
         visited.phoneX ??= player.x;
         audio.cue('phone');
-        speak(moments.phone);
+        speak(moments.phone, { inspection: stationPhone });
       }
       break;
     case 'grille': speak(moments.grille); break;
-    case 'log': speak(moments.log); break;
+    case 'log': speak(moments.log, { inspection: { kind: 'log' } }); break;
     case 'drawer':
       audio.cue('latch');
       speak(state.inventory.length ? moments.drawerEmpty : moments.drawer, {
@@ -261,7 +276,10 @@ function updateCues() {
     visited.broadcast = true;
     speak(moments.broadcast, {
       dismissible: false,
-      onPage: index => audio.cue(index === 0 ? 'pa' : 'warning'),
+      onPage(index) {
+        if (index === 0) audio.cue('pa');
+        if (index === 1) audio.cue('warning');
+      },
     });
   }
   if (state.sceneId === 'staff_exit' && clock - sceneStart > 0.6 && !visited.crossing) {
@@ -287,10 +305,19 @@ function updateCues() {
   if (view.ending && !visited.ending && clock - sceneStart > (motion.matches ? 0.25 : 1.65)) {
     visited.ending = true;
     speak(moments.endings[view.ending], {
+      dismissible: false,
+      inspections: view.ending === 'escape' ? { 1: streetPhone } : undefined,
+      done: () => ui.showEnding(moments.outcomes[view.ending]),
       onPage(index) {
-        if (view.ending === 'escape' && index === 1) audio.cue('reply');
+        if (view.ending !== 'escape') return;
+        if (index === 1) audio.cue('reply');
+        if (index === 2) audio.cue('pa');
       },
     });
+  }
+  if (pickupUntil !== undefined && clock >= pickupUntil) {
+    pickupUntil = undefined;
+    ui.hidePickup();
   }
 }
 
@@ -383,7 +410,9 @@ ui.mute.addEventListener('click', () => {
   audio.unlock();
   ui.setMute(muted);
 });
-ui.restart.addEventListener('click', () => { audio.unlock(); restart(); });
+for (const button of [ui.restart, ui.playAgain]) {
+  button.addEventListener('click', () => { audio.unlock(); restart(); });
+}
 
 restart();
 requestAnimationFrame(frame);
