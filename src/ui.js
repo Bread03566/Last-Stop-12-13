@@ -1,127 +1,127 @@
-const stationViews = {
-  arrival: ['Concourse', '12:13 AM'],
-  office: ['Station office', '12:13 AM'],
-  platform: ['Southbound platform', 'SA DULO'],
-  staff_exit: ['Staff crossing', '12:13 AM'],
-  carriage: ['Carriage doorway', 'SA DULO'],
-  ending_escape: ['Street crossing', 'WAY OUT'],
-  ending_unknown: ['On board', 'UUWI KA NA'],
-  ending_rescue: ['Southbound platform', 'FIRST LIGHT'],
-};
+﻿/** The DOM handles accessible controls and captions; gameplay owns their meaning. */
+export function createInterface(root) {
+  root.innerHTML = `
+    <div class="game-shell">
+      <header class="masthead">
+        <div class="identity">
+          <p class="anthology">UNWRITTEN PATHS</p>
+          <h1>The Last Train</h1>
+        </div>
+        <div class="settings">
+          <button type="button" id="mute-button" aria-pressed="false">Mute audio</button>
+          <button type="button" id="restart-button">Restart</button>
+        </div>
+      </header>
+      <section class="station" aria-labelledby="scene-heading">
+        <div class="station-bar">
+          <div class="station-location">
+            <span class="signal" aria-hidden="true"></span>
+            <div>
+              <p>STA. BRIGIDA · MANILA</p>
+              <h2 id="scene-heading" tabindex="-1"></h2>
+            </div>
+          </div>
+          <time id="station-time">12:13 AM</time>
+        </div>
+        <div id="stage">
+          <canvas id="world" width="512" height="220" aria-hidden="true"></canvas>
+          <button type="button" id="prompt" hidden><kbd aria-hidden="true">E</kbd><span></span></button>
+        </div>
+        <div class="information">
+          <p id="caption" role="status" aria-live="polite"></p>
+          <p class="inventory"><span>POCKETS</span> <strong id="inventory"></strong></p>
+        </div>
+        <section id="dialogue" aria-labelledby="speaker" hidden>
+          <div id="dialogue-line" aria-live="polite" aria-atomic="true">
+            <h3 id="speaker"></h3>
+            <p id="line"></p>
+          </div>
+          <div id="dialogue-actions"></div>
+        </section>
+        <div class="controls" aria-label="Player controls">
+          <div class="directions">
+            <button type="button" data-move="left" aria-label="Walk left">←</button>
+            <button type="button" data-move="right" aria-label="Walk right">→</button>
+            <span class="control-hint"><kbd>A</kbd> <kbd>D</kbd> / <kbd>←</kbd> <kbd>→</kbd> Walk</span>
+          </div>
+          <button type="button" id="interact-button"><kbd aria-hidden="true">E</kbd> Interact</button>
+        </div>
+      </section>
+    </div>`;
 
-function renderStationView(element, sceneId) {
-  const [location, display] = stationViews[sceneId];
-  const view = element('div', 'station-view');
-  view.setAttribute('aria-hidden', 'true');
-  const train = element('div', 'railcar');
-  train.append(element('span', 'railcar-windows'), element('span', 'railcar-door'));
-  const sign = element('div', 'station-sign');
-  sign.append(element('span', 'station-location', location), element('span', 'station-display', display));
-  view.append(
-    element('div', 'station-sky'),
-    element('div', 'station-buildings'),
-    element('div', 'station-shelter'),
-    element('div', 'station-track'),
-    train,
-    element('div', 'station-lamp'),
-    element('div', 'station-rain'),
-    sign,
-  );
-  return view;
-}
+  const find = (selector) => root.querySelector(selector);
+  const heading = find('#scene-heading');
+  const prompt = find('#prompt');
+  const caption = find('#caption');
+  const dialogue = find('#dialogue');
+  const actions = find('#dialogue-actions');
+  const time = find('#station-time');
+  const controls = find('.controls');
+  const mute = find('#mute-button');
+  const stage = find('#stage');
+  const canvas = find('#world');
+  let promptInset = 0;
+  let promptPosition;
 
-/** Render supplied plain text and replace the old DOM and its event handlers. */
-export function renderGame(rootElement, viewModel, { onChoose, onRestart }) {
-  const document = rootElement.ownerDocument;
-  const element = (tag, className, text) => {
-    const node = document.createElement(tag);
-    if (className) node.className = className;
-    if (text !== undefined) node.textContent = text;
-    return node;
-  };
-  const shell = element('div', 'game-shell');
-  const header = element('header', 'masthead');
-  const identity = element('div', 'identity');
-  identity.append(
-    element('p', 'eyebrow', 'Sta. Brigida · Manila'),
-    element('h1', 'game-title', viewModel.gameTitle),
-    element('p', 'demo-title', 'The Last Train · Demo story'),
-  );
-  const restart = element('button', 'restart-button', 'Restart story');
-  restart.type = 'button';
-  restart.addEventListener('click', () => onRestart());
-  header.append(identity, restart);
-
-  const layout = element('div', 'story-layout');
-  const article = element('article', 'story-card');
-  article.dataset.scene = viewModel.sceneId;
-  // Stepping back from the doorway leaves the same train beside the platform.
-  if (viewModel.sceneId === 'platform' && rootElement.querySelector('.story-card')?.dataset.scene === 'carriage') {
-    article.dataset.trainStationary = '';
-  }
-  article.setAttribute('aria-labelledby', 'scene-heading');
-  if (viewModel.ending) article.append(element('p', 'scene-marker', 'Journey complete'));
-  const heading = element('h2', 'scene-heading', viewModel.sceneTitle);
-  heading.id = 'scene-heading';
-  heading.tabIndex = -1;
-  article.append(heading);
-  if (Object.hasOwn(stationViews, viewModel.sceneId)) {
-    article.append(renderStationView(element, viewModel.sceneId));
-  }
-  const prose = element('div', 'story-prose');
-  for (const paragraph of viewModel.paragraphs) prose.append(element('p', '', paragraph));
-  article.append(prose);
-
-  if (viewModel.ending) {
-    const ending = element('div', 'ending-note');
-    const symbol = element('span', 'ending-symbol', '◆');
-    symbol.setAttribute('aria-hidden', 'true');
-    ending.append(symbol, element('p', '', 'Your journey ends here. Restart to take another path.'));
-    article.append(ending);
-  } else {
-    const choices = element('section', 'choices');
-    choices.setAttribute('aria-labelledby', 'choices-heading');
-    const choicesHeading = element('h3', 'section-label', 'Your next move');
-    choicesHeading.id = 'choices-heading';
-    choices.append(choicesHeading);
-    const list = element('ul', 'choice-list');
-    viewModel.choices.forEach((choice, index) => {
-      const item = element('li', 'choice-item');
-      const button = element('button', 'choice-button');
-      button.type = 'button';
-      button.disabled = !choice.enabled;
-      button.append(element('span', 'choice-label', choice.label));
-      const arrow = element('span', 'choice-arrow', '↗');
-      arrow.setAttribute('aria-hidden', 'true');
-      button.append(arrow);
-      button.addEventListener('click', () => onChoose(choice.id));
-      item.append(button);
-      if (!choice.enabled && choice.blockedReason) {
-        const reason = element('p', 'blocked-reason', choice.blockedReason);
-        reason.id = `choice-reason-${index}`;
-        button.setAttribute('aria-describedby', reason.id);
-        item.append(reason);
+  return {
+    heading, prompt, stage, canvas, mute,
+    restart: find('#restart-button'),
+    interact: find('#interact-button'),
+    directions: root.querySelectorAll('[data-move]'),
+    showScene(view, name) {
+      stage.dataset.scene = view.sceneId;
+      stage.setAttribute('role', 'group');
+      stage.setAttribute('aria-label', name);
+      heading.textContent = view.ending ? view.sceneTitle : name;
+      find('#inventory').textContent = view.inventoryLabels.join(', ') || 'Empty';
+      time.textContent = view.ending === 'escape' ? '12:14 AM'
+        : view.ending === 'rescue' ? 'DAWN' : view.ending === 'unknown' ? '—:—' : '12:13 AM';
+      controls.hidden = Boolean(view.ending);
+      heading.focus({ preventScroll: true });
+    },
+    setCaption(text) {
+      if (caption.textContent !== text) caption.textContent = text;
+    },
+    setMute(muted) {
+      mute.textContent = muted ? 'Unmute audio' : 'Mute audio';
+      mute.setAttribute('aria-pressed', String(muted));
+    },
+    showPrompt(target, label, position) {
+      const text = prompt.lastElementChild;
+      if (!target) {
+        prompt.hidden = true;
+        if (document.activeElement === prompt) heading.focus({ preventScroll: true });
+        return;
       }
-      list.append(item);
-    });
-    choices.append(list);
-    article.append(choices);
-  }
-
-  const inventory = element('aside', 'inventory');
-  inventory.setAttribute('aria-labelledby', 'inventory-heading');
-  const inventoryHeading = element('h2', 'section-label', 'Inventory');
-  inventoryHeading.id = 'inventory-heading';
-  inventory.append(inventoryHeading);
-  if (viewModel.inventoryLabels.length) {
-    const items = element('ul', 'inventory-list');
-    for (const label of viewModel.inventoryLabels) items.append(element('li', 'inventory-item', label));
-    inventory.append(items);
-  } else {
-    inventory.append(element('p', 'inventory-empty', 'Your pockets are empty.'));
-  }
-  layout.append(article, inventory);
-  shell.append(header, layout);
-  rootElement.replaceChildren(shell);
-  heading.focus();
+      const changed = prompt.hidden || text.textContent !== label;
+      prompt.hidden = false;
+      if (changed) {
+        text.textContent = label;
+        promptInset = Math.ceil(prompt.offsetWidth / 2) + 6;
+      }
+      const rounded = Math.round(position * 100) / 100;
+      if (changed || rounded !== promptPosition) {
+        prompt.style.left = `clamp(${promptInset}px, ${rounded}%, 100% - ${promptInset}px)`;
+        promptPosition = rounded;
+      }
+    },
+    showDialogue(page, buttons, focus = true) {
+      find('#speaker').textContent = page[0];
+      find('#line').textContent = page[1];
+      actions.replaceChildren(...buttons.map(({ label, run, primary }) => {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.textContent = label;
+        if (primary) button.className = 'primary';
+        button.addEventListener('click', run);
+        return button;
+      }));
+      dialogue.hidden = false;
+      if (focus) actions.firstElementChild.focus({ preventScroll: false });
+    },
+    hideDialogue() {
+      dialogue.hidden = true;
+      actions.replaceChildren();
+    },
+  };
 }

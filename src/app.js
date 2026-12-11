@@ -1,27 +1,389 @@
-import { story } from './story.js';
+﻿import { story, moments } from './story.js';
 import { createInitialState, applyChoice, getViewModel } from './engine.js';
-import { renderGame } from './ui.js';
+import { createInterface } from './ui.js';
+import { spaces } from './locations.js';
+import { drawWorld } from './renderer.js';
+import { createAudio } from './audio.js';
 
-const root = document.getElementById('app');
-let state = createInitialState(story);
-let generation = 0;
+const ui = createInterface(document.getElementById('app'));
+const audio = createAudio();
+const motion = matchMedia('(prefers-reduced-motion: reduce)');
+const keys = new Set();
+const pointers = new Map();
+const directions = new Map([['ArrowLeft', -1], ['a', -1], ['ArrowRight', 1], ['d', 1]]);
+const TRAIN_CHIME = 2.25;
+const TRAIN_OPEN = 2.8;
+const SPEED = 126;
+const STEP_LENGTH = 36;
+const clamp = (value, min, max) => Math.min(Math.max(value, min), max);
 
-function render() {
-  const currentGeneration = ++generation;
-  renderGame(root, getViewModel(story, state), {
-    onChoose(choiceId) {
-      if (currentGeneration !== generation) return;
-      const nextState = applyChoice(story, state, choiceId);
-      if (nextState === state) return;
-      state = nextState;
-      render();
-    },
-    onRestart() {
-      if (currentGeneration !== generation) return;
-      state = createInitialState(story);
-      render();
-    },
+let state, view, space, player, dialogue, nearby, visited;
+let clock, sceneStart, trainStart, trainPhase, camera, lastFrame, muted = false;
+let viewport = 512;
+
+new ResizeObserver(([entry]) => {
+  const { width } = entry.contentRect;
+  viewport = clamp(Math.round(width / 2), 294, 620);
+}).observe(ui.stage);
+
+function caption(id, sound) {
+  ui.setCaption(moments.captions[id]);
+  if (sound) audio.cue(sound);
+}
+
+function clearInput() {
+  keys.clear();
+  pointers.clear();
+}
+
+function closeDialogue(complete = true) {
+  const previous = dialogue;
+  if (!previous) return;
+  dialogue = null;
+  ui.hideDialogue();
+  ui.heading.focus({ preventScroll: true });
+  if (complete) previous.done?.();
+}
+
+function advanceDialogue() {
+  if (!dialogue || dialogue.choice) return;
+  if (++dialogue.index < dialogue.pages.length) renderDialogue();
+  else closeDialogue();
+}
+
+function renderDialogue() {
+  const active = dialogue;
+  const index = active.index;
+  const page = active.pages[index];
+  const stillCurrent = (run) => () => {
+    if (dialogue === active && active.index === index) run();
+  };
+  const final = active.index === active.pages.length - 1;
+  const buttons = active.choice
+    ? [
+        { label: active.choice.label, run: stillCurrent(() => {
+          closeDialogue(false);
+          choose(active.choice.id);
+        }), primary: true },
+        { label: 'Cancel', run: stillCurrent(() => closeDialogue(false)) },
+      ]
+    : [
+        { label: final ? 'Close' : 'Continue', run: stillCurrent(advanceDialogue), primary: true },
+        ...(!final && active.dismissible ? [{ label: 'Dismiss', run: stillCurrent(closeDialogue) }] : []),
+      ];
+  if (active.played !== active.index) {
+    active.onPage?.(active.index);
+    active.played = active.index;
+  }
+  ui.showDialogue(page, buttons);
+}
+
+function speak(pages, options = {}) {
+  clearInput();
+  nearby = undefined;
+  ui.showPrompt(null);
+  dialogue = { pages, index: 0, dismissible: true, ...options };
+  renderDialogue();
+}
+
+function enterScene(previous) {
+  closeDialogue(false);
+  clearInput();
+  view = getViewModel(story, state);
+  space = spaces[state.sceneId];
+  player.x = space.spawn?.[previous] ?? space.start;
+  player.facing = previous === 'staff_exit' && state.sceneId === 'office' ? 1 : player.facing;
+  player.pose = state.sceneId === 'arrival' && !visited.stood ? 'seated' : 'idle';
+  player.poseAt = clock;
+  player.moving = false;
+  player.walk = 0;
+  nearby = undefined;
+  ui.showPrompt(null);
+  sceneStart = clock;
+  visited.crossing = false;
+  camera = cameraTarget();
+  audio.enter(state.sceneId);
+  ui.showScene(view, space.name);
+
+  switch (state.sceneId) {
+    case 'arrival':
+      caption('rain');
+      break;
+    case 'office':
+      caption('office');
+      break;
+    case 'staff_exit':
+      caption('corridor');
+      break;
+    case 'platform':
+      if (trainStart === null) {
+        trainStart = clock;
+        caption('rail', 'rail');
+      } else if (clock - trainStart >= TRAIN_OPEN) caption('doors');
+      else caption('rail', 'rail');
+      break;
+    case 'carriage':
+      caption('threshold');
+      speak(moments.threshold, { dismissible: false });
+      break;
+    case 'ending_escape':
+      caption('escape', 'latch');
+      break;
+    case 'ending_unknown':
+      caption('depart', 'depart');
+      break;
+    case 'ending_rescue':
+      caption('dawn');
+      break;
+  }
+}
+
+function choose(choiceId) {
+  const next = applyChoice(story, state, choiceId);
+  if (next === state) {
+    const choice = view.choices.find(({ id }) => id === choiceId);
+    if (choice?.blockedReason) {
+      audio.cue('latch');
+      speak([['Staff door · Locked', choice.blockedReason]]);
+    }
+    return;
+  }
+  const previous = state.sceneId;
+  state = next;
+  enterScene(previous);
+}
+
+function labelFor(target) {
+  if (target.id === 'bench' && !visited.stood) return 'Stand up';
+  if (target.id === 'drawer' && state.inventory.length) return 'Check STAFF KEY drawer';
+  if (target.id === 'lock' && state.inventory.length) return 'Unlock staff door';
+  if (target.id === 'carriage' && clock - trainStart < TRAIN_OPEN) return 'Watch the train arrive';
+  return target.label;
+}
+
+function interact() {
+  if (dialogue) {
+    advanceDialogue();
+    return;
+  }
+  if (!nearby || view.ending) return;
+  player.pose = 'interact';
+  player.poseAt = clock;
+  const choice = view.choices.find(({ id }) => id === nearby.choice);
+  switch (nearby.id) {
+    case 'bench':
+      if (!visited.stood) {
+        visited.stood = true;
+        player.pose = 'rise';
+      } else {
+        visited.checked = true;
+        visited.phoneX ??= player.x;
+        audio.cue('phone');
+        speak(moments.phone);
+      }
+      break;
+    case 'grille': speak(moments.grille); break;
+    case 'log': speak(moments.log); break;
+    case 'drawer':
+      audio.cue('latch');
+      speak(state.inventory.length ? moments.drawerEmpty : moments.drawer, {
+        done: () => choose(choice.id),
+      });
+      break;
+    case 'carriage':
+      if (clock - trainStart >= TRAIN_OPEN) choose(choice.id);
+      break;
+    case 'board':
+      audio.cue('warning');
+      speak(moments.board, { choice });
+      break;
+    case 'shelter':
+      speak(moments.shelter, { choice });
+      break;
+    default: choose(choice.id);
+  }
+}
+
+function restart() {
+  audio.reset();
+  state = createInitialState(story);
+  visited = {};
+  trainStart = null;
+  trainPhase = 0;
+  clock = 0;
+  lastFrame = undefined;
+  player = { facing: 1 };
+  enterScene();
+}
+
+function directionHeld() {
+  let direction = 0;
+  for (const key of keys) direction = directions.get(key);
+  for (const value of pointers.values()) direction = value;
+  return direction;
+}
+
+function cameraTarget() {
+  const visible = Math.min(viewport, space.width);
+  return clamp(player.x - visible / 2, 0, space.width - visible);
+}
+
+function updatePlayer(dt) {
+  const direction = dialogue || view.ending || !visited.stood ? 0 : directionHeld();
+  const before = player.x;
+  const phoneInReach = state.sceneId === 'arrival' && !visited.checked;
+  const min = phoneInReach ? space.start - 15 : space.min ?? 24;
+  const max = phoneInReach ? space.start + 15 : space.max ?? space.width - 24;
+  if (direction) {
+    if (direction !== player.facing) {
+      player.pose = 'turn';
+      player.poseAt = clock;
+    }
+    player.facing = direction;
+    player.x = clamp(player.x + direction * SPEED * dt, min, max);
+  }
+  if (view.ending === 'escape' && player.x < 337) player.x = Math.min(337, player.x + 48 * dt);
+  const distance = Math.abs(player.x - before);
+  player.moving = distance > 0;
+  if (player.moving) {
+    const previous = player.walk;
+    player.walk += distance;
+    if (Math.floor(previous / STEP_LENGTH) < Math.floor(player.walk / STEP_LENGTH)) audio.step();
+  }
+  if (player.pose !== 'seated' && clock - player.poseAt > (player.pose === 'rise' ? 0.42 : 0.24)) {
+    player.pose = 'idle';
+  }
+}
+
+function updateCues() {
+  if (state.sceneId === 'arrival' && !dialogue && visited.checked && !visited.broadcast &&
+      Math.abs(player.x - visited.phoneX) >= 24) {
+    visited.broadcast = true;
+    speak(moments.broadcast, {
+      dismissible: false,
+      onPage: index => audio.cue(index === 0 ? 'pa' : 'warning'),
+    });
+  }
+  if (state.sceneId === 'staff_exit' && clock - sceneStart > 0.6 && !visited.crossing) {
+    visited.crossing = true;
+    caption('crossing', 'crossing');
+  }
+  if (state.sceneId === 'platform') {
+    const age = clock - trainStart;
+    if (age >= TRAIN_CHIME && trainPhase < 2) {
+      trainPhase = 2;
+      caption('doors', 'doors');
+    } else if (age >= 1.4 && trainPhase < 1) {
+      trainPhase = 1;
+      audio.cue('brakes');
+    }
+    const nearTrain = age >= TRAIN_OPEN ? clamp(1 - Math.abs(player.x - 420) / 126, 0, 1) : 0;
+    if (nearTrain > 0.25 && age >= TRAIN_OPEN + 0.85 && !visited.humming) {
+      visited.humming = true;
+      caption('humming');
+    }
+    audio.proximity(nearTrain);
+  }
+  if (view.ending && !visited.ending && clock - sceneStart > (motion.matches ? 0.25 : 1.65)) {
+    visited.ending = true;
+    speak(moments.endings[view.ending], {
+      onPage(index) {
+        if (view.ending === 'escape' && index === 1) audio.cue('reply');
+      },
+    });
+  }
+}
+
+function updatePrompt() {
+  nearby = undefined;
+  let distance = 34;
+  if (!dialogue) {
+    for (const target of space.objects) {
+      const gap = Math.abs(player.x - target.x);
+      if (gap > distance) continue;
+      nearby = target;
+      distance = gap;
+    }
+  }
+  ui.showPrompt(nearby, nearby && labelFor(nearby), nearby && (nearby.x - camera) * 100 / ui.canvas.width);
+}
+
+function frame(now) {
+  const dt = lastFrame === undefined ? 0 : Math.min((now - lastFrame) / 1000, 0.05);
+  clock += dt;
+  lastFrame = now;
+  updatePlayer(dt);
+  updateCues();
+  const target = cameraTarget();
+  camera = motion.matches ? target : camera + (target - camera) * (1 - Math.exp(-16 * dt));
+  if (Math.abs(camera - target) < 0.5) camera = target;
+  const visible = Math.min(viewport, space.width);
+  if (ui.canvas.width !== visible) ui.canvas.width = visible;
+  drawWorld(ui.canvas, {
+    sceneId: state.sceneId, width: space.width, x: player.x, camera, facing: player.facing,
+    walk: player.walk, moving: player.moving, pose: player.pose, poseAge: clock - player.poseAt,
+    time: clock - sceneStart, clock, reduced: motion.matches,
+    train: trainStart === null ? -1 : clock - trainStart,
+    objects: space.objects, hasKey: state.inventory.includes('staff_key'),
+  });
+  updatePrompt();
+  requestAnimationFrame(frame);
+}
+
+window.addEventListener('keydown', event => {
+  const key = event.key.length === 1 ? event.key.toLowerCase() : event.key;
+  if (event.altKey || event.ctrlKey || event.metaKey) return;
+  if (directions.has(key) || key === 'e' || key === 'Enter' || key === ' ') audio.unlock();
+  if (directions.has(key) && !dialogue && !view.ending) {
+    event.preventDefault();
+    keys.add(key);
+  } else if (key === 'e') {
+    event.preventDefault();
+    if (!event.repeat) interact();
+  } else if (key === 'Escape' && dialogue && (dialogue.choice || dialogue.dismissible)) {
+    event.preventDefault();
+    closeDialogue(!dialogue.choice);
+  }
+});
+window.addEventListener('keyup', event => keys.delete(event.key.length === 1 ? event.key.toLowerCase() : event.key));
+window.addEventListener('blur', clearInput);
+document.addEventListener('visibilitychange', clearInput);
+ui.stage.addEventListener('pointerdown', () => audio.unlock());
+
+for (const button of ui.directions) {
+  button.addEventListener('pointerdown', event => {
+    if (event.button !== 0) return;
+    audio.unlock();
+    if (dialogue) return;
+    button.setPointerCapture(event.pointerId);
+    pointers.set(event.pointerId, button.dataset.move === 'left' ? -1 : 1);
+  });
+  for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) {
+    button.addEventListener(type, event => pointers.delete(event.pointerId));
+  }
+  // Native keyboard/assistive activation moves one step. Holding a physical
+  // direction key or touch button walks continuously.
+  button.addEventListener('click', event => {
+    if (event.detail !== 0 || dialogue || view.ending || !visited.stood) return;
+    audio.unlock();
+    const key = button.dataset.move === 'left' ? 'a' : 'd';
+    keys.add(key);
+    updatePlayer(16 / SPEED);
+    keys.delete(key);
+    updateCues();
+    updatePrompt();
   });
 }
 
-render();
+ui.prompt.addEventListener('click', () => { audio.unlock(); interact(); });
+ui.interact.addEventListener('click', () => { audio.unlock(); interact(); });
+ui.mute.addEventListener('click', () => {
+  muted = !muted;
+  audio.setMuted(muted);
+  audio.unlock();
+  ui.setMute(muted);
+});
+ui.restart.addEventListener('click', () => { audio.unlock(); restart(); });
+
+restart();
+requestAnimationFrame(frame);

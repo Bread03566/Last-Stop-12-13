@@ -1,6 +1,6 @@
 # Unwritten Paths
 
-Unwritten Paths is an interactive fiction project for stories across different genres. Its playable demo, **The Last Train**, is a short mystery set at an empty Manila railway station at 12:13 AM. Explore five connected locations, find a staff key, and choose one of three endings. Mild suspense, with no graphic content.
+Unwritten Paths is an anthology of interactive stories. In **The Last Train**, a side-scrolling mystery, you wake on a bench in an empty Manila railway station at 12:13 AM. Explore five connected spaces, find a staff key, and discover three endings.
 
 The project includes the ECC assistant catalog and portable Markdown bundles. See the [ECC installation and reuse guide](docs/ecc/README.md).
 
@@ -22,9 +22,11 @@ Serve the game over HTTP; opening index.html with file:// may prevent ES modules
 
 ## Play
 
-Read the scene and select a choice. Tab moves through available controls; Enter or Space activates a focused button. Disabled choices include an explanation of the missing requirement. Inventory appears alongside the story. After moving or restarting, focus moves to the scene heading.
+Press **E** to stand, then check your phone. Walk with **Left/Right** or **A/D**, or hold the on-screen arrow buttons. Press **E**, tap the object prompt, or use **Interact** when near an object or door. Advance dialogue with **E** or its **Continue** button. Use **Tab** and **Enter** or **Space** to operate focused buttons. Boarding and waiting for dawn each require confirmation.
 
-Restart is available throughout the game and clears the inventory. Refreshing the page also starts a new game. There is no save/resume feature. Endings have no further story choices; use Restart to explore another route.
+Audio starts after your first interaction. **Mute audio** silences the soundscape, and captions carry the story and sound cues. **Restart** clears the current journey. Reloading the page also starts a fresh game.
+
+The pixel art, sprite animation, sound effects, and music were created for this demo. Art is drawn in Canvas 2D, and audio is synthesized locally with Web Audio. PA and character dialogue appear as captions with sound cues.
 
 All three endings and the recovery route from the locked exit are documented in [the spoiler route guide](docs/story-map.md).
 
@@ -42,7 +44,7 @@ An optional headless browser check is included for environments that already hav
 node tools/check-browser.js "C:/path/to/node_modules/playwright-core"
 ```
 
-Playwright is a development-only tool and is not required to run the game or Node tests. The browser check covers all endings at both viewport widths, blocked-exit recovery, keyboard activation, focus, restart, refresh, and obsolete clicks. It saves an opening screenshot in the system temporary directory.
+Playwright is used for development checks. The game and Node tests run without it. The browser check covers gameplay routes, keyboard and touch controls, and responsive layouts. See the QA report for current coverage and screenshot locations.
 
 For a manual browser check, follow every route in the spoiler guide, try the staff exit without the key, recover and escape, and restart both after collecting the key and at each ending. Check keyboard focus, repeated clicks/restarts, and layouts at 360px and 1280px. Watch the browser console for errors.
 
@@ -51,10 +53,13 @@ For a manual browser check, follow every route in the spoiler guide, try the sta
 ```text
 index.html              Page and module entry point
 styles.css              Responsive presentation
-src/app.js              State ownership, callbacks, restart
-src/story.js            Authored scenes and choice data
+src/app.js              Movement, state ownership, scene timing, restart
+src/story.js            Authored scenes, choices, dialogue, and captions
 src/engine.js           Pure transitions and view-model generation
-src/ui.js               DOM renderer
+src/locations.js        Physical rooms, hotspots, and action bindings
+src/renderer.js         Original pixel backgrounds, sprites, and animation
+src/audio.js            Local sound synthesis and music
+src/ui.js               Accessible controls, dialogue, and captions
 tools/serve.js          Dependency-free local HTTP server
 tools/check-browser.js  Optional browser acceptance checks
 tests/game.test.js      Automated contract and gameplay checks
@@ -69,4 +74,4 @@ PROJECT_PROMPTS.md      Original prompt pack
 
 The delivered version intentionally has exactly eight scenes. To expand it, first update the scope and scene-ID expectations in the brief, contract, and tests. Add a scene in `src/story.js` with `title`, `paragraphs`, `ending`, and `choices`. Every choice needs a unique local `id`, `label`, existing `target`, `requires`, `grants`, and `blockedReason`. Use empty arrays and an empty string where appropriate. Connect it from another scene; give every reachable non-ending state an enabled action and a route to an ending. Ending scenes have empty choices. Keep prose plain text and item references consistent with `story.items`.
 
-Run the tests and replay affected routes. The renderer and engine consume the data without scene-specific rules. No animation, audio, or artwork is needed for complete gameplay.
+Bind the new choice IDs to world objects in `src/locations.js`, add their room art, and replay the affected routes alongside the engine tests.

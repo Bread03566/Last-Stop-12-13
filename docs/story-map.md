@@ -4,7 +4,7 @@
 
 Sta. Brigida is a fictional Manila station inspired by PNR commuter rail. The station loudspeaker reads an unsent text to Ma, then a second voice warns against boarding. The player needs a way home. The night log and the SA DULO train each offer clues about the first voice.
 
-Exactly eight scenes form five decision scenes and three endings. Inventory contains only `staff_key` (Staff key). There are no timers or visit flags. The train remains available until an ending is chosen; waiting until dawn is an explicit choice that advances the story to its conclusion.
+Exactly eight scenes form five playable spaces and three endings. Inventory contains only `staff_key` (Staff key). The train remains available once it arrives. Waiting until dawn requires confirmation at the platform shelter.
 
 | Scene | Choice ID | Destination | Effect or requirement |
 | --- | --- | --- | --- |
@@ -27,19 +27,21 @@ The three ending scenes have no story choices. The interface provides Restart th
 
 ## Key acquisition and revisits
 
-Entering the office does not collect anything. Choose **Get the Staff key and head to the exit** (`secure_staff_key`) to take the key and move to the exit. This is the only grant in the story. On revisits, the action still takes you to the exit with the key. Repeat grants are deduplicated by the engine.
+Walk to the desk in the office and interact with **Open STAFF KEY drawer** (`secure_staff_key`). Close its description to take the key through the service passage to the corridor. This is the only grant in the story. The drawer is empty on revisits and still leads into the corridor. Repeat grants are deduplicated by the engine.
 
 Office prose describes the labeled drawer without claiming that a key remains inside after collection. No prose consumes the key. The staff-exit escape alone requires it, and the blocked explanation points back to the office. Revisited arrival, platform, and carriage scenes describe a continuing situation rather than claiming a new arrival on every visit.
 
 ## Reproducible routes from a fresh game
 
-1. **Escape — The Road Home:** `arrival` → **Check the lit office for a way out** (`inspect_office`) → **Get the Staff key and head to the exit** (`secure_staff_key`) → **Unlock the staff door and leave the station** (`unlock_exit`) → `ending_escape`.
-2. **Unknown — Beyond the Timetable:** `arrival` → **Look for the train from the platform** (`visit_platform`) → **Look inside without boarding** (`inspect_carriage`) → **Board the train and follow Ma’s voice** (`board_train`) → `ending_unknown`.
-3. **Rescue — The First Shift:** `arrival` → **Look for the train from the platform** (`visit_platform`) → **Stay in the lit shelter and wait until dawn** (`wait_until_dawn`) → `ending_rescue`.
+Stand up and check the phone by the bench. Start walking to hear the draft repeated over the PA, then advance to the boarding warning.
+
+1. **Escape — The Road Home.** Interact with the lit office door, inspect the log, and open the STAFF KEY drawer. In the staff corridor, walk right to the crossing and unlock the door.
+2. **Unknown — Beyond the Timetable.** Take the platform doorway from the concourse. Approach the open carriage and look inside. After Ma’s voice, interact at the threshold and confirm boarding. To return to the platform instead, cancel the confirmation and walk left to the **Step back** prompt.
+3. **Rescue — The First Shift.** On the platform, walk past the carriage to the amber shelter lamp. Interact with the bench notice and confirm that you want to wait until dawn.
 
 ## Recovery from the locked exit
 
-From `arrival`, choose **Follow the signs to the staff exit** (`find_staff_exit`). The escape choice is visible but disabled with an explanation. Choose **Go to the station office** (`return_office`), then **Get the Staff key and head to the exit** (`secure_staff_key`). The escape choice is now available; choose `unlock_exit` to finish.
+From the concourse, follow the signs to the staff corridor. Try the locked door at the far right to get the drawer hint. Walk back left to the office entrance, collect the key, and return to the same door.
 
 Alternatively, `return_platform` leads to the shelter and the rescue route, or to the carriage and the unknown route. No missing-key state traps the player.
 

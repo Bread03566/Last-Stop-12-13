@@ -1,16 +1,17 @@
 # The Last Train — implementation contract
 
-Status: fixed for parallel construction. Read PROJECT_BRIEF.md for the full shared specification and PROJECT_PROMPTS.md for your exact role prompt. Only the Lead may change this contract.
+This contract governs the side-scrolling demo. PROJECT_BRIEF.md and PROJECT_PROMPTS.md record the original text-demo brief.
 
 ## Files and ownership
 
-- Lead: PROJECT_BRIEF.md, CONTRACT.md, index.html, src/app.js, package.json, README.md, tools/serve.js, tools/check-browser.js.
+- Lead: CONTRACT.md, index.html, src/app.js, package.json, README.md, tools/serve.js.
 - Story Designer: src/story.js, docs/story-map.md.
-- Interface Developer: src/ui.js, styles.css.
+- Interface Developer: src/ui.js, src/locations.js, src/renderer.js, styles.css.
+- Sound Designer: src/audio.js.
 - Game-Logic Developer: src/engine.js.
-- QA Reviewer: tests/game.test.js, docs/qa-report.md.
+- QA Reviewer: tests/game.test.js, tools/check-browser.js, docs/qa-report.md.
 
-Use vanilla HTML/CSS/JavaScript ES modules, no runtime dependencies or build step. Node provides the server and built-in tests. State is memory-only; refresh starts over. Optional effects are omitted from the core release.
+Use vanilla HTML/CSS/JavaScript ES modules with Canvas 2D and Web Audio. The game has no runtime dependencies or build step. Node provides the server and built-in tests. State is memory-only and refresh starts over.
 
 ## Exact story schema
 
@@ -43,6 +44,8 @@ This is shape notation, not literal JavaScript. Every field is required. Empty l
 
 The sole collectible is staff_key, granted by an intentional office-related choice. Escape through staff_exit requires it. Explicitly boarding leads to ending_unknown; waiting until dawn leads to ending_rescue. Give clues first. The locked exit has a useful route back. Revisits and repeat grants must remain coherent. All reachable non-ending states have an enabled choice and a route to an ending.
 
+`src/story.js` separately exports `moments` for object inspections, dialogue, captions, and short ending beats. These lines are plain text. They do not change the graph or inventory rules.
+
 ## Engine exports
 
 `createInitialState(story)` returns a fresh `{ sceneId: story.startSceneId, inventory: [] }`.
@@ -63,16 +66,14 @@ The sole collectible is staff_key, granted by an intentional office-related choi
 }
 ```
 
-Keep blocked choices visible; enabled choices have blockedReason `''`. Map inventory IDs to item labels. Engine has no DOM, storage, network, audio, or timers. Story data controls all navigation.
+Keep blocked choices in the view model and give enabled choices blockedReason `''`. Map inventory IDs to item labels. Engine has no DOM, storage, network, audio, or timers. Story data controls all navigation.
 
 ## Interface export and application wiring
 
-`renderGame(rootElement, viewModel, { onChoose, onRestart })` is the named export of src/ui.js. onChoose takes a choice ID; onRestart takes no arguments. Render supplied plain text with native buttons, disabled explanations, empty inventory text, visible keyboard focus, and responsive layout. Focus the scene heading after every render. Replace obsolete DOM/listeners; do not import story/engine or change state.
+`createInterface(rootElement)` in src/ui.js mounts the scene view, caption and dialogue regions, pockets indicator, and native controls. Focus the scene heading after navigation or restart and the dialogue action when a page opens. Use visible keyboard focus and responsive layout. A blocked physical interaction displays the corresponding engine explanation. Confirmations use explicit native buttons for boarding and waiting.
 
-index.html provides `main#app`, styles.css, and module src/app.js. App owns state and imports all three modules. Each render gets a monotonically increasing generation; callbacks from obsolete generations are ignored. Restart creates a fresh initial state and rerenders. No timers or persistence.
+index.html provides `main#app`, styles.css, and module src/app.js. The app owns engine state, movement, scene transitions, and the render clock. Left/Right or A/D move the player, E interacts with the nearest reachable object or advances a dialogue page, and touch controls provide the same actions. src/locations.js binds objects to local choice IDs. src/renderer.js draws from the current presentation snapshot, while src/audio.js runs local audio after user activation. Important audio clues have captions. Restart clears progress and scene sounds. Respect reduced-motion preferences while retaining movement and feedback.
 
 ## Run and acceptance
 
 `npm start` runs tools/serve.js at http://127.0.0.1:4173. `npm test` runs `node --test`. Server must serve ES modules over HTTP without dependencies. QA owns committed behavior tests and its report. Verify schema, inventory-aware reachability, escape gating through direct engine calls, immutability, idempotent grants, blocked/invalid actions, terminal scenes, and restart. Verify UI/browser behavior where tools allow; explicitly mark unexecuted checks NOT RUN.
-
-Each builder reads its full role prompt, works only in its files, and hands off complete files with implemented behavior, interfaces, actual checks/results, known issues, and integration notes. Report contract requests to Lead before editing interfaces.

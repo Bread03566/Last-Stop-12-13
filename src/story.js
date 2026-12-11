@@ -1,3 +1,59 @@
+const unsentText = 'Pauwi na po, Ma.';
+
+// Lines delivered by exploring and handling objects. The scene graph below
+// continues to own navigation, inventory, and the three ending decisions.
+export const moments = {
+  phone: [['Phone buzzes · Draft to Ma', unsentText], ['Phone · No signal', 'Message unsent.']],
+  broadcast: [
+    ['Loudspeaker · Crackling voice', unsentText],
+    ['Loudspeaker · Recorded warning', 'Huwag sumakay. Do not board the approaching train.'],
+  ],
+  grille: [['Street grille', 'The padlock is on the other side. A lit window across the lane says PAN DE SAL.']],
+  log: [
+    ['Night log', 'Three different dates. Every entry is stamped 12:13.'],
+    ['Night log · A torn page', '“SA DULO. It used my mother’s voice.”'],
+    ['Night log · In blue ink', '“Stayed under the platform lamp. At dawn the train was gone.”'],
+  ],
+  drawer: [['Staff drawer', 'You take the brass key. An arrow inside the drawer points through the service passage.']],
+  drawerEmpty: [['Staff drawer', 'The hook is empty. The key is in your pocket.']],
+  threshold: [
+    ['Carriage · Ma’s voice', '“Anak, I left the light on.”'],
+    ['Threshold', 'That sounds like the Ma who used to wait by your old green gate. You can step back to the platform on your left.'],
+  ],
+  board: [['Carriage threshold', 'The warning crackles again. The platform is still here. Will you board?']],
+  shelter: [['Notice · Unang biyahe / First service', 'The morning crew opens the grille at dawn. Wait here under the lamp?']],
+  captions: {
+    rain: 'Rain taps on the roof.',
+    office: 'The fluorescent tube hums.',
+    corridor: 'Traffic murmurs outside.',
+    crossing: 'A crossing bell rings beyond the staff door.',
+    rail: 'A low rail hum grows into a brake squeal.',
+    doors: 'A chime sounds. One door opens. The display reads SA DULO.',
+    humming: 'Someone inside is humming Ma’s kitchen song.',
+    threshold: 'The humming stops at the threshold.',
+    depart: 'The doors close. The train pulls away.',
+    dawn: 'The rails fall quiet as daylight reaches the shelter.',
+    escape: 'The lock clicks. A baker slides a tray onto the counter.',
+  },
+  endings: {
+    escape: [
+      ['Bakery lane · Baker', '“Mainit pa.” He puts a warm pan de sal in your hand.'],
+      ['Phone · Message delivered', 'Ma: “I’ll leave the light on.”'],
+      ['Phone · 12:14 AM', 'You call anyway. She answers on the first ring. “Kumain ka na?”'],
+    ],
+    unknown: [
+      ['Carriage display · UUWI KA NA', 'The train passes your childhood house. The green gate is whole.'],
+      ['Outside · A child in your old slippers', '“Ma! There’s someone on the train.” The child has your face.'],
+      ['Inside', 'The train slows. The doors stay shut.'],
+    ],
+    rescue: [
+      ['First shift', 'A woman in a reflective vest brings salabat. She lends you her phone. Ma says she’s coming.'],
+      ['First shift · Attendant', '“The warning is my recording. My brother boarded. He thought he heard me calling him.”'],
+      ['Night log', 'She writes your name under WAITED FOR HELP. The time she puts down is 12:13.'],
+    ],
+  },
+};
+
 export const story = {
   title: 'Unwritten Paths',
   startSceneId: 'arrival',
