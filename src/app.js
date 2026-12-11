@@ -23,11 +23,57 @@ const streetPhone = { ...phone, time: '12:14 AM', signal: 'Signal restored' };
 let state, view, space, player, dialogue, nearby, visited;
 let clock, sceneStart, trainStart, trainPhase, camera, lastFrame, pickupUntil, muted = false;
 let viewport = 512;
+let fallbackFullscreen = false;
 
 new ResizeObserver(([entry]) => {
-  const { width } = entry.contentRect;
-  viewport = clamp(Math.round(width / 2), 294, 620);
+  const { width, height } = entry.contentRect;
+  const scale = height > 0 ? Math.max(height / 220, 1) : 2;
+  viewport = clamp(Math.round(width / scale), 294, 620);
 }).observe(ui.stage);
+
+function nativeFullscreenElement() {
+  return document.fullscreenElement || document.webkitFullscreenElement || null;
+}
+
+function isFullscreen() {
+  return nativeFullscreenElement() === ui.shell || fallbackFullscreen;
+}
+
+function syncFullscreen() {
+  const active = isFullscreen();
+  ui.shell.classList.toggle('is-fullscreen', active);
+  ui.setFullscreen(active);
+}
+
+async function toggleFullscreen() {
+  if (isFullscreen()) {
+    fallbackFullscreen = false;
+    if (nativeFullscreenElement()) {
+      try {
+        if (document.exitFullscreen) await document.exitFullscreen();
+        else if (document.webkitExitFullscreen) await document.webkitExitFullscreen();
+      } catch {
+        // Ignore and sync UI state below.
+      }
+    }
+    syncFullscreen();
+    return;
+  }
+
+  const request = ui.shell.requestFullscreen || ui.shell.webkitRequestFullscreen;
+  if (request) {
+    try {
+      await request.call(ui.shell);
+      fallbackFullscreen = false;
+      syncFullscreen();
+      return;
+    } catch {
+      // Fall back to viewport-filling mode when native fullscreen is unavailable or blocked.
+    }
+  }
+  fallbackFullscreen = true;
+  syncFullscreen();
+}
 
 function caption(id, sound) {
   ui.setCaption(moments.captions[id]);
@@ -370,6 +416,10 @@ window.addEventListener('keydown', event => {
   } else if (key === 'Escape' && dialogue && (dialogue.choice || dialogue.dismissible)) {
     event.preventDefault();
     closeDialogue(!dialogue.choice);
+  } else if (key === 'Escape' && !dialogue && fallbackFullscreen) {
+    event.preventDefault();
+    fallbackFullscreen = false;
+    syncFullscreen();
   }
 });
 window.addEventListener('keyup', event => keys.delete(event.key.length === 1 ? event.key.toLowerCase() : event.key));
@@ -404,6 +454,12 @@ for (const button of ui.directions) {
 
 ui.prompt.addEventListener('click', () => { audio.unlock(); interact(); });
 ui.interact.addEventListener('click', () => { audio.unlock(); interact(); });
+ui.fullscreen.addEventListener('click', () => {
+  audio.unlock();
+  toggleFullscreen();
+});
+document.addEventListener('fullscreenchange', syncFullscreen);
+document.addEventListener('webkitfullscreenchange', syncFullscreen);
 ui.mute.addEventListener('click', () => {
   muted = !muted;
   audio.setMuted(muted);

@@ -8,6 +8,7 @@ export function createInterface(root) {
           <h1>The Last Train</h1>
         </div>
         <div class="settings">
+          <button type="button" id="fullscreen-button" aria-pressed="false">Full screen</button>
           <button type="button" id="mute-button" aria-pressed="false">Mute audio</button>
           <button type="button" id="restart-button">Restart</button>
         </div>
@@ -81,6 +82,7 @@ export function createInterface(root) {
     </div>`;
 
   const find = (selector) => root.querySelector(selector);
+  const shell = find('.game-shell');
   const heading = find('#scene-heading');
   const prompt = find('#prompt');
   const caption = find('#caption');
@@ -88,6 +90,7 @@ export function createInterface(root) {
   const actions = find('#dialogue-actions');
   const time = find('#station-time');
   const controls = find('.controls');
+  const fullscreen = find('#fullscreen-button');
   const mute = find('#mute-button');
   const stage = find('#stage');
   const canvas = find('#world');
@@ -100,7 +103,7 @@ export function createInterface(root) {
   let promptPosition;
 
   return {
-    heading, prompt, stage, canvas, mute,
+    shell, heading, prompt, stage, canvas, fullscreen, mute,
     restart: find('#restart-button'),
     playAgain: find('#play-again'),
     interact: find('#interact-button'),
@@ -125,6 +128,10 @@ export function createInterface(root) {
     setMute(muted) {
       mute.textContent = muted ? 'Unmute audio' : 'Mute audio';
       mute.setAttribute('aria-pressed', String(muted));
+    },
+    setFullscreen(active) {
+      fullscreen.textContent = active ? 'Exit full screen' : 'Full screen';
+      fullscreen.setAttribute('aria-pressed', String(active));
     },
     showPrompt(target, label, position) {
       const text = prompt.lastElementChild;
