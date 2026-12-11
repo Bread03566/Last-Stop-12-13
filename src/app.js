@@ -4,6 +4,7 @@ import { createInterface } from './ui.js';
 import { spaces } from './locations.js';
 import { drawWorld } from './renderer.js';
 import { createAudio } from './audio.js';
+import { STEP_LENGTH } from './character.js';
 
 const ui = createInterface(document.getElementById('app'));
 const audio = createAudio();
@@ -14,7 +15,7 @@ const directions = new Map([['ArrowLeft', -1], ['a', -1], ['ArrowRight', 1], ['d
 const TRAIN_CHIME = 2.25;
 const TRAIN_OPEN = 2.8;
 const SPEED = 126;
-const STEP_LENGTH = 36;
+const BAKERY_STOP_X = 337;
 const clamp = (value, min, max) => Math.min(Math.max(value, min), max);
 const phone = { kind: 'phone', message: moments.phone[0][1] };
 const stationPhone = { ...phone, time: '12:13 AM', signal: 'No signal' };
@@ -415,10 +416,15 @@ function enterScene(previous) {
   space = spaces[state.sceneId];
   player.x = space.spawn?.[previous] ?? space.start;
   player.facing = previous === 'staff_exit' && state.sceneId === 'office' ? -1 : player.facing;
+  if (view.ending === 'escape') {
+    player.facing = 1;
+    if (motion.matches) player.x = BAKERY_STOP_X;
+  }
   player.pose = state.sceneId === 'arrival' && !visited.stood ? 'seated' : 'idle';
   player.poseAt = clock;
   player.moving = false;
   player.walk = 0;
+  player.gaitWeight = 0;
   nearby = undefined;
   ui.showPrompt(null);
   sceneStart = clock;
@@ -632,15 +638,23 @@ function updatePlayer(dt) {
   const max = phoneInReach ? space.start + 15 : space.max ?? space.width - 24;
   if (direction) {
     if (direction !== player.facing) {
+      // Mirror the stride phase so a planted shoe stays under the same side of the body.
+      const stride = 2 * STEP_LENGTH;
+      player.walk = (stride + STEP_LENGTH - player.walk % stride) % stride;
       player.pose = 'turn';
       player.poseAt = clock;
     }
     player.facing = direction;
     player.x = clamp(player.x + direction * SPEED * dt, min, max);
   }
-  if (view.ending === 'escape' && player.x < 337) player.x = Math.min(337, player.x + 48 * dt);
+  if (view.ending === 'escape' && player.x < BAKERY_STOP_X) {
+    player.x = Math.min(BAKERY_STOP_X, player.x + 48 * dt);
+  }
   const distance = Math.abs(player.x - before);
   player.moving = distance > 0;
+  player.gaitWeight = player.moving
+    ? Math.min(1, player.gaitWeight + dt / 0.09)
+    : Math.max(0, player.gaitWeight - dt / 0.14);
   if (player.moving) {
     const previous = player.walk;
     player.walk += distance;
@@ -760,7 +774,8 @@ function frame(now) {
   if (ui.canvas.width !== visible) ui.canvas.width = visible;
   drawWorld(ui.canvas, {
     sceneId: state.sceneId, width: space.width, x: player.x, camera, facing: player.facing,
-    walk: player.walk, moving: player.moving, pose: player.pose, poseAge: clock - player.poseAt,
+    walk: player.walk, moving: player.moving, gaitWeight: player.gaitWeight,
+    pose: player.pose, poseAge: clock - player.poseAt,
     time: clock - sceneStart, clock, reduced: motion.matches,
     train: trainStart === null ? -1 : clock - trainStart,
     objects: space.objects, hasKey: state.inventory.includes('staff_key'),
@@ -882,5 +897,10 @@ for (const button of [ui.restart, ui.playAgain]) {
   button.addEventListener('click', () => { audio.unlock(); restart(); });
 }
 
+drawWorld(ui.storyStill, {
+  sceneId: 'platform', width: spaces.platform.width, camera: 185, x: 374,
+  facing: 1, pose: 'idle', poseAge: 1, moving: false, walk: 0,
+  clock: 3, time: 3, train: 4, reduced: true, objects: spaces.platform.objects,
+});
 ui.showDashboard(false);
 requestAnimationFrame(frame);

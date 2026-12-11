@@ -1,1 +1,3 @@
 [1211/220215.677:WARNING:services\audio\sync_reader.cc:154] ASR: No room in socket buffer.: The pipe is being closed. (0xE8)
+[1212/003916.156:WARNING:services\audio\sync_reader.cc:154] ASR: No room in socket buffer.: The pipe is being closed. (0xE8)
+[1212/003916.250:WARNING:services\audio\sync_reader.cc:175] SyncReader::Read timed out, audio glitch count=10

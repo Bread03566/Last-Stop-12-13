@@ -22,16 +22,26 @@ const scorePitch = note => 440 * 2 ** ((note - 69) / 12);
 // A seeded buffer keeps the roof texture and timing consistent on every restart.
 function makeWeather(context) {
   const sampleRate = context.sampleRate;
-  const buffer = context.createBuffer(1, sampleRate * 6, sampleRate);
-  const samples = buffer.getChannelData(0);
-  let seed = 81213;
-  let drop = 0;
-  for (let i = 0; i < samples.length; i++) {
-    seed = (Math.imul(1664525, seed) + 1013904223) >>> 0;
-    const draw = seed / 4294967296;
-    if (draw > 0.99964) drop = (draw - 0.99964) * 840;
-    samples[i] = (draw * 2 - 1) * (0.42 + drop);
-    drop *= 0.996;
+  const buffer = context.createBuffer(2, sampleRate * 6, sampleRate);
+  for (let channel = 0; channel < buffer.numberOfChannels; channel++) {
+    const samples = buffer.getChannelData(channel);
+    let seed = 81213 + channel * 1321;
+    let drop = 0;
+    let phase = 0;
+    let speed = 0;
+    const decay = Math.exp(-38 / sampleRate);
+    for (let i = 0; i < samples.length; i++) {
+      seed = (Math.imul(1664525, seed) + 1013904223) >>> 0;
+      const draw = seed / 4294967296;
+      if (draw < 9 / sampleRate) {
+        drop = 0.26;
+        phase = 0;
+        speed = (850 + (seed % 1600)) * 2 * Math.PI / sampleRate;
+      }
+      phase += speed;
+      samples[i] = (draw * 2 - 1) * (0.4 + drop) + Math.sin(phase) * drop;
+      drop *= decay;
+    }
   }
   return buffer;
 }
@@ -250,9 +260,14 @@ export function createAudio() {
     const at = context.currentTime;
     foot = 1 - foot;
     const indoor = sceneId === 'office' || sceneId === 'staff_exit';
-    const impact = (indoor ? 148 : 121) + foot * 17;
-    tone(impact, 54, at, 0.098, 0.067, { attack: 0.006 });
-    noise(at + 0.012, 0.098, indoor ? 0.073 : 0.092, ['bandpass', indoor ? 520 : 1250], { rate: foot ? 1.09 : 0.91 });
+    const metal = sceneId === 'carriage' || sceneId === 'ending_unknown';
+    const impact = (metal ? 188 : indoor ? 148 : 121) + foot * 11;
+    tone(impact, 54, at, 0.086, 0.067, { attack: 0.004 });
+    // The heel lands first. The sole settles into wood, steel or wet paving.
+    noise(at + 0.006, 0.052, 0.088, ['bandpass', indoor ? 730 : 1460], { attack: 0.004 });
+    noise(at + 0.048 + foot * 0.009, indoor ? 0.07 : 0.12, indoor ? 0.048 : 0.078,
+      ['bandpass', metal ? 800 : indoor ? 415 : 1950], { rate: foot ? 1.09 : 0.91 });
+    if (metal) tone(286, 278, at + 0.004, 0.18, 0.022, { attack: 0.004 });
   }
 
   function changeBroadcast(at) {
@@ -291,6 +306,11 @@ export function createAudio() {
       case 'rail':
         noise(at, 1.95, 0.24, ['lowpass', 340], { attack: 0.85, release: 0.48, rate: 0.71 });
         tone(43, 78, at, 1.78, 0.09, { type: 'triangle', attack: 0.74, release: 0.41 });
+        // Paired wheelsets pass the same track joint as the train approaches.
+        for (const delay of [0.28, 0.43, 0.99, 1.12, 1.58, 1.69]) {
+          tone(177, 78, at + delay, 0.078, 0.023 + delay * 0.017, { attack: 0.003 });
+          noise(at + delay, 0.064, 0.068, ['bandpass', 740 + delay * 210], { attack: 0.004 });
+        }
         break;
       case 'brakes':
         noise(at, 0.76, 0.17, ['bandpass', 2030, 0.86], { attack: 0.12, release: 0.51 });
@@ -300,6 +320,8 @@ export function createAudio() {
         tone(804, 802, at, 0.15, 0.10, { type: 'triangle' });
         tone(631, 630, at + 0.135, 0.19, 0.095, { type: 'triangle' });
         noise(at + 0.18, 0.4, 0.105, ['bandpass', 510], { attack: 0.07 });
+        tone(137, 63, at + 0.57, 0.11, 0.076, { attack: 0.004 });
+        noise(at + 0.59, 0.06, 0.09, ['bandpass', 1840], { attack: 0.004 });
         break;
       case 'depart':
         tone(631, 630, at, 0.14, 0.09, { type: 'triangle' });

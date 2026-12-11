@@ -1,4 +1,6 @@
-﻿const ink = '#111e28';
+import { drawFigure, drawSpirit } from './character.js';
+
+const ink = '#111e28';
 const deep = '#182e38';
 const teal = '#31555c';
 const trim = '#507479';
@@ -70,10 +72,17 @@ function glow(a, x, y, radius, rgb) {
 }
 
 function sky(a, width, dawn = false) {
-  const colors = dawn
-    ? ['#48556a', '#646b7d', '#8b7986', '#bc8f87', '#dfa78c', '#e8ae84']
-    : ['#142734', '#182e3b', '#1b3542', '#22424e', '#2b5058', '#35585c'];
-  for (let row = 0; row < colors.length; row++) a.box(colors[row], 0, row * 23, width, 24);
+  const horizon = a.c.createLinearGradient(0, 0, 0, 145);
+  horizon.addColorStop(0, dawn ? '#696687' : '#1b213c');
+  horizon.addColorStop(0.48, dawn ? '#ce9094' : '#44455e');
+  horizon.addColorStop(1, dawn ? '#ffce95' : '#997265');
+  a.box(horizon, 0, 0, width, 146);
+  const moonX = Math.round(width * 0.38);
+  glow(a, moonX, 37, 43, dawn ? '255,194,135' : '194,197,214');
+  a.c.fillStyle = dawn ? '#ffe1ad' : '#ccc6bd';
+  a.c.beginPath();
+  a.c.arc(moonX, 37, dawn ? 12 : 7, 0, Math.PI * 2);
+  a.c.fill();
   for (let index = 0; index < width / 15; index++) {
     const x = Math.floor(seed(index + 125) * width);
     const y = 8 + Math.floor(seed(index + 51) * 79);
@@ -91,6 +100,11 @@ function city(a, width, dawn = false) {
       a.box(wall, x, top, w, 141 - top);
       a.box(shade, x, top, w, 2);
       a.box(wall, x + w - 13, top - 7, 9, 7);
+      if (index % 3 === 0) {
+        a.box(wall, x + 7, top - 14, 1, 14);
+        a.box(shade, x + 3, top - 11, 9, 1);
+        a.box(shade, x + 4, top - 8, 7, 1);
+      }
       for (let yy = top + 9; yy < 133; yy += 11) {
         for (let xx = 5; xx < w - 5; xx += 10) {
           const lit = seed(index * 31 + xx + yy + layer);
@@ -151,6 +165,11 @@ function roof(a, width, top = 28) {
   a.box(trim, 0, top - 2, width, 2);
   a.box(ink, 0, top, width, 5);
   a.box(teal, 0, top + 5, width, 2);
+  for (let x = -22; x < width; x += 86) {
+    girder(a, x, 0, x + 43, top - 4, 4);
+    girder(a, x + 43, top - 4, x + 86, 0, 4);
+    a.box('#746c69', x + 42, top - 4, 2, 1);
+  }
 }
 
 function wall(a, width, top = 36, base = '#34575b') {
@@ -167,6 +186,15 @@ function wall(a, width, top = 36, base = '#34575b') {
   for (let index = 0; index < width / 4; index++) {
     a.box(seed(index) > 0.5 ? '#3b585b' : '#2c4a4e', seed(index + 3) * width, 47 + seed(index * 5) * 52, 2 + (index % 5), 1);
   }
+  const shadow = a.c.createLinearGradient(0, top, 0, platformY);
+  shadow.addColorStop(0, 'rgba(23,17,37,.48)');
+  shadow.addColorStop(.44, 'rgba(122,94,101,.05)');
+  shadow.addColorStop(1, 'rgba(13,23,40,.38)');
+  a.box(shadow, 0, top, width, platformY - top);
+  a.box('#243740', 0, top + 8, width, 2);
+  a.box('#697774', 0, top + 10, width, 1);
+  for (let x = 15; x < width; x += 43) a.box('#485354', x, top + 7, 2, 5);
+  a.box('#182c35', 0, platformY - 7, width, 6);
 }
 
 function bench(a, x, y = 155, width = 78) {
@@ -184,6 +212,17 @@ function bench(a, x, y = 155, width = 78) {
 }
 
 function wallLamp(a, x, y, width = 27) {
+  const c = a.c;
+  const falloff = c.createLinearGradient(0, y, 0, 178);
+  falloff.addColorStop(0, 'rgba(255,204,144,.23)');
+  falloff.addColorStop(1, 'rgba(255,186,128,.018)');
+  c.fillStyle = falloff;
+  c.beginPath();
+  c.moveTo(x - width / 2, y + 4);
+  c.lineTo(x + width / 2, y + 4);
+  c.lineTo(x + width / 2 + 46, 177);
+  c.lineTo(x - width / 2 - 36, 177);
+  c.fill();
   glow(a, x, y + 11, 68, '255,185,98');
   a.box(ink, x - width / 2 - 3, y - 4, width + 6, 8);
   a.box(brass, x - width / 2, y + 1, width, 5);
@@ -210,6 +249,23 @@ function window(a, x, y, w, h, sceneWidth) {
   a.box(ink, x + w / 2 - 2, y, 4, h);
   a.box(ink, x, y + h / 2, w, 3);
   a.box(trim, x - 7, y + h + 2, w + 14, 3);
+}
+
+// Light from a divided window falls at an angle across the walking surface.
+function reflectedWindow(a, x, width, warm = false) {
+  const c = a.c;
+  c.save();
+  c.transform(1, 0, -.85, .31, x, platformY + 2);
+  const wash = c.createLinearGradient(0, 0, 0, 110);
+  const rgb = warm ? '251,182,123' : '153,190,200';
+  wash.addColorStop(0, 'rgba(' + rgb + ',.2)');
+  wash.addColorStop(1, 'rgba(' + rgb + ',0)');
+  const pane = width / 2 - 2;
+  for (const column of [0, pane + 4]) {
+    a.box(wash, column, 0, pane, 43);
+    a.box(wash, column, 48, pane, 62);
+  }
+  c.restore();
 }
 
 function door(a, x, label, sublabel, color = teal, lit = false) {
@@ -241,7 +297,15 @@ function poster(a, x, y, heading, back) {
   a.box(back, x, y, 27, 34);
   a.box('#a3815e', x + 3, y + 8, 21, 1);
   a.text(heading, x + 3, y + 3, deep);
-  for (let row = 0; row < 5; row++) a.box('#776f5a', x + 3, y + 13 + row * 3, 12 + (row % 3) * 4, 1);
+  // Two-colour railway lithograph, with hills falling away behind the track.
+  a.box('#627d7c', x + 3, y + 11, 21, 14);
+  a.box('#edbf8b', x + 16, y + 13, 4, 4);
+  for (let col = 0; col < 21; col++) {
+    const ridge = Math.round(3 + Math.abs(col - 7) * 0.55);
+    a.box('#375660', x + 3 + col, y + 11 + ridge, 1, 14 - ridge);
+    a.box('#c6a476', x + 3 + col, y + 21 + Math.floor(col / 6), 1, 1);
+  }
+  a.box('#776f5a', x + 3, y + 27, 18, 1);
   a.box('#865d4c', x + 3, y + 30, 4, 2);
 }
 
@@ -306,6 +370,8 @@ function concourse(a, w) {
   puddle(a, 109, 186, 73, true);
   puddle(a, 402, 194, 68, true);
   puddle(a, 625, 186, 83);
+  reflectedWindow(a, 32, 148);
+  reflectedWindow(a, 655, 65);
 }
 
 function office(a, w, hasKey) {
@@ -352,11 +418,27 @@ function office(a, w, hasKey) {
   a.box('#826950', 228, 117, 1, 6);
   a.box('#aa8b6e', 216, 119, 9, 1);
   a.box('#aa8b6e', 231, 120, 9, 1);
+  // Enamel desk fan and stacked shift ledgers.
+  a.box('#453e41', 342, 121, 13, 4);
+  a.box('#76847a', 347, 111, 3, 10);
+  for (const radius of [10, 7, 3]) {
+    a.c.strokeStyle = radius === 7 ? '#626d68' : '#b1a88d';
+    a.c.lineWidth = 1;
+    a.c.beginPath();
+    a.c.arc(348, 105, radius, 0, Math.PI * 2);
+    a.c.stroke();
+  }
+  a.box('#879486', 338, 105, 20, 1);
+  a.box('#879486', 348, 95, 1, 20);
+  a.box('#a17055', 303, 121, 19, 4);
+  a.box('#d1bc90', 304, 122, 17, 1);
+  a.box('#5c756e', 306, 118, 18, 3);
   a.box('#9e7956', 269, 122, 19, 3);
   a.box(ink, 278, 99, 3, 22);
   a.box('#b18b5f', 269, 98, 21, 5);
   glow(a, 279, 112, 30, '255,183,87');
   floor(a, w, '#344b4d', false);
+  reflectedWindow(a, 390, 86);
 }
 
 function tricycle(a, x, y) {
@@ -379,14 +461,29 @@ function bakery(a, x, y, width = 144) {
   a.box('#bc8c68', x + 3, y + 9, width - 6, 58);
   a.box('#654f49', x + 3, y + 64, width - 6, 17);
   a.box('#352d36', x - 7, y + 18, width + 14, 14);
-  for (let dx = -6; dx < width + 5; dx += 13) a.box(dx % 2 ? '#a96353' : '#dba172', x + dx, y + 18, 9, 10);
+  for (let dx = -4, panel = 0; dx < width + 3; dx += 10, panel++) {
+    const edge = Math.min(10, width + 3 - dx);
+    a.c.fillStyle = panel % 2 ? '#b56754' : '#dfaf80';
+    a.c.beginPath();
+    a.c.moveTo(x + dx + 2, y + 18);
+    a.c.lineTo(x + dx + edge + 2, y + 18);
+    a.c.lineTo(x + dx + edge, y + 26);
+    a.c.lineTo(x + dx, y + 26);
+    a.c.fill();
+    a.box(panel % 2 ? '#924e48' : '#bc8a69', x + dx, y + 26, edge, 3);
+    a.box(panel % 2 ? '#924e48' : '#bc8a69', x + dx + 1, y + 29, edge - 2, 1);
+  }
   sign(a, 'PANADERYA', x + width / 2, y + 4, '#ffdd95', '#6d4840', 2);
   a.box(deep, x + 12, y + 33, width - 25, 33);
   a.box('#e9ae68', x + 15, y + 35, width - 31, 28);
   a.box('#f9d18e', x + 15, y + 39, width - 31, 12);
   for (let dx = 17; dx < width - 26; dx += 11) {
-    a.box('#ae7850', x + dx, y + 45, 7, 3);
-    a.box('#9b6446', x + dx + 2, y + 54, 7, 4);
+    for (const shelf of [45, 54]) {
+      a.box('#ab714f', x + dx, y + shelf + 1, 8, 3);
+      a.box('#d1985c', x + dx + 1, y + shelf, 6, 3);
+      a.box('#f4c57d', x + dx + 2, y + shelf, 1, 2);
+      a.box('#f4c57d', x + dx + 5, y + shelf, 1, 2);
+    }
   }
   a.box('#775447', x + width / 2, y + 34, 3, 30);
   a.box('#624b42', x + 10, y + 61, width - 21, 5);
@@ -431,6 +528,7 @@ function corridor(a, w) {
   for (const x of [113, 253, 488, 673]) beam(a, x, 36, 141);
   floor(a, w, '#2c4244', false);
   puddle(a, 585, 190, 56, true);
+  reflectedWindow(a, 617, 52, true);
 }
 
 function canopy(a, w, dawn) {
@@ -441,6 +539,22 @@ function canopy(a, w, dawn) {
     a.box(teal, x, 8, 2, 9);
     a.box('#3c5760', x + 2, 15, 23, 1);
   }
+  for (let x = -30; x < w; x += 88) {
+    girder(a, x, 30, x + 27, 46, 3);
+    girder(a, x + 27, 46, x + 54, 30, 3);
+  }
+  a.box(ink, 0, 45, w, 2);
+}
+
+function girder(a, x1, y1, x2, y2, thickness) {
+  const c = a.c;
+  c.fillStyle = '#22313c';
+  c.beginPath();
+  c.moveTo(x1, y1);
+  c.lineTo(x2, y2);
+  c.lineTo(x2, y2 + thickness);
+  c.lineTo(x1, y1 + thickness);
+  c.fill();
 }
 
 function platformBehind(a, w, dawn) {
@@ -499,6 +613,10 @@ function train(a, w, age, reduced) {
   a.box('#a9bab0', -12, 79, 20, 6);
   a.box(ink, -10, 93, 17, 36);
   a.box('#eee0aa', -7, 143, 8, 4);
+  const glass = c.createLinearGradient(0, 98, 0, 121);
+  glass.addColorStop(0, 'rgba(238,190,139,.27)');
+  glass.addColorStop(.55, 'rgba(185,181,171,.08)');
+  glass.addColorStop(1, 'rgba(121,151,165,.2)');
   for (let x = 17; x < w; x += 57) {
     if (x < 451 && x + 42 > 388) continue;
     a.box(ink, x, 94, 43, 32);
@@ -507,6 +625,11 @@ function train(a, w, age, reduced) {
     a.box('#28454b', x + 4, 111, 36, 9);
     a.box('#344d51', x + 21, 97, 2, 28);
     a.box('#829c92', x, 126, 43, 1);
+    a.box(glass, x + 3, 98, 37, 22);
+    for (let y = 138; y < 150; y += 3) {
+      a.box('#637779', x - 4, y, 54, 1);
+      a.box('#859291', x - 4, y + 1, 54, 1);
+    }
   }
   for (const x of [171, 676, 895]) a.box('#37484c', x, 76, 4, 82);
   a.box(ink, 389, 90, 62, 75);
@@ -544,15 +667,36 @@ function rain(a, x, y, width, height, clock, reduced) {
   if (reduced) return;
   const step = Math.floor(clock * 28);
   for (let i = 0; i < width / 5; i++) {
-    const dx = Math.floor(seed(i + 49) * width);
+    const drift = Math.floor((step + i * 8) / 6);
+    const dx = ((Math.floor(seed(i + 49) * width) - drift - x) % width + width) % width;
     const dy = (Math.floor(seed(i * 17) * height) + step * (1 + i % 2)) % height;
     a.box(i % 4 ? 'rgba(135,190,190,0.24)' : 'rgba(165,205,197,0.37)', x + dx, y + dy, 1, 3 + i % 5);
+  }
+  // Staggered impacts break up the strips of reflected sky on the platform.
+  for (let i = 0; i < Math.ceil(width / 46); i++) {
+    const phase = (clock * 0.8 + seed(i + 16)) % 1;
+    if (phase > 0.4) continue;
+    const cx = x + seed(i + 97) * width;
+    const cy = 186 + seed(i + 32) * 24;
+    const radius = 1 + phase * 13;
+    a.box('rgba(181,195,192,.4)', cx - radius, cy, 2, 1);
+    a.box('rgba(181,195,192,.4)', cx + radius, cy, 2, 1);
   }
 }
 
 function escapeStreet(a, w) {
   sky(a, w);
   city(a, w);
+  for (const [x, size] of [[93, 1.3], [149, .78], [412, 1.4], [560, 1]]) palm(a, x, 155, size);
+  for (let i = 0; i < 3; i++) {
+    a.c.strokeStyle = '#283540';
+    a.c.lineWidth = 1;
+    a.c.beginPath();
+    a.c.moveTo(0, 23 + i * 3);
+    a.c.quadraticCurveTo(170, 73 + i * 2, 325, 36 + i * 3);
+    a.c.quadraticCurveTo(505, 68 + i * 2, w, 16 + i * 3);
+    a.c.stroke();
+  }
   bakery(a, 251, 72, 138);
   for (const x of [58, 480, 620]) {
     a.box(ink, x, 80, 5, 96);
@@ -565,7 +709,33 @@ function escapeStreet(a, w) {
   floor(a, w);
   puddle(a, 324, 189, 127, true);
   puddle(a, 164, 199, 78);
+  reflectedWindow(a, 266, 107, true);
   sign(a, 'MAIN ROAD >', 518, 111, light);
+}
+
+function palm(a, x, y, scale) {
+  const c = a.c;
+  c.save();
+  c.translate(x, y);
+  c.scale(scale, scale);
+  c.fillStyle = '#283f41';
+  c.beginPath();
+  c.moveTo(-3, 0);
+  c.quadraticCurveTo(5, -22, 2, -51);
+  c.lineTo(4, -51);
+  c.quadraticCurveTo(8, -25, 2, 0);
+  c.fill();
+  for (let i = 0; i < 8; i++) {
+    const tip = (i % 2 ? 1 : -1) * (11 + (i % 4) * 5);
+    const end = -57 + (i % 3) * 9;
+    c.fillStyle = i % 3 ? '#304d4c' : '#415a55';
+    c.beginPath();
+    c.moveTo(3, -50);
+    c.quadraticCurveTo(tip * .72, end - 18, tip, end);
+    c.quadraticCurveTo(tip * .58, end - 8, 3, -49);
+    c.fill();
+  }
+  c.restore();
 }
 
 function angkasBike(a, x, y, { moving = false, withPassenger = false, clock = 0, reduced = false } = {}) {
@@ -603,34 +773,10 @@ function angkasBike(a, x, y, { moving = false, withPassenger = false, clock = 0,
   if (moving && !reduced) {
     a.box('rgba(227, 89, 75, 0.35)', bx - 36, by - 22, 12, 2);
   }
-  // Angkas rider in front (cyan vest + cyan helmet)
-  const rx = bx + 4;
-  a.box('#243540', rx - 2, by - 28, 7, 12);
-  a.box(ink, rx - 5, by - 44, 14, 17);
-  a.box('#26b4d4', rx - 4, by - 43, 12, 15);
-  a.box('#e9f7fa', rx - 3, by - 36, 10, 2);
-  a.box('#22343d', rx + 5, by - 40, 8, 4);
-  // Rider helmet
-  a.box(ink, rx - 3, by - 55, 13, 12);
-  a.box('#26b4d4', rx - 2, by - 54, 11, 10);
-  a.box('#7ee3f7', rx - 1, by - 53, 8, 2);
-  a.box('#172329', rx + 5, by - 51, 5, 5);
-  // Passenger (player with spare cyan helmet & backpack) on beat 3
-  if (withPassenger) {
-    const px = bx - 11;
-    a.box('#344753', px - 2, by - 28, 7, 12);
-    a.box(ink, px - 10, by - 42, 7, 14);
-    a.box('#80654e', px - 9, by - 41, 5, 11);
-    a.box(ink, px - 5, by - 44, 13, 17);
-    a.box('#bd794d', px - 4, by - 43, 11, 15);
-    a.box('#df985c', px - 3, by - 42, 8, 4);
-    a.box(ink, px - 4, by - 55, 13, 12);
-    a.box('#26b4d4', px - 3, by - 54, 11, 10);
-    a.box('#7ee3f7', px - 2, by - 53, 7, 2);
-    a.box('#172329', px + 4, by - 51, 5, 5);
-  }
+  const riding = { pose: 'seated', reach: 1, helmet: true, reduced };
+  drawFigure(a, bx + 3, by - 12, 'rider', riding);
+  if (withPassenger) drawFigure(a, bx - 11, by - 12, 'traveler', riding);
 }
-
 function unknownInterior(a, w, clock, reduced) {
   a.box('#526b67', 0, 0, w, 177);
   a.box('#2c444b', 0, 0, w, 46);
@@ -639,6 +785,19 @@ function unknownInterior(a, w, clock, reduced) {
   a.box('#aca482', 0, 132, w, 3);
   for (let x = 60; x < w; x += 180) {
     wallLamp(a, x, 26, 62);
+    a.box('#33434b', x - 72, 47, 146, 3);
+    a.box('#bac3ad', x - 70, 47, 142, 1);
+    for (const dx of [-49, -17, 18, 51]) {
+      a.box('#948977', x + dx, 50, 2, 7);
+      a.c.strokeStyle = '#c2bba5';
+      a.c.lineWidth = 1.5;
+      a.c.beginPath();
+      a.c.moveTo(x + dx + 1, 56);
+      a.c.lineTo(x + dx - 3, 62);
+      a.c.lineTo(x + dx + 5, 62);
+      a.c.closePath();
+      a.c.stroke();
+    }
     a.box(ink, x - 58, 64, 119, 65);
     a.box('#5c7778', x - 55, 67, 113, 59);
     const { c } = a;
@@ -696,11 +855,9 @@ function unknownAuraAndSpirit(a, camera, viewWidth, frame) {
   const beat = frame.dialogueIndex ?? -1;
   const reduced = frame.reduced;
   const intensity = beat >= 2 ? 1 : beat === 1 ? 0.82 : 0.62;
-  // Cold flickering overhead cast
-  const flicker = !reduced && (Math.sin(frame.clock * 17) > 0.86 || Math.sin(frame.clock * 7.3) > 0.92);
-  if (flicker) {
-    a.box('rgba(8, 16, 22, 0.28)', camera, 0, viewWidth, 220);
-  }
+  // Slow voltage sag in the empty carriage.
+  const dimming = reduced ? .08 : .08 + Math.sin(frame.clock * 1.8) * .055;
+  a.box(`rgba(8,16,32,${dimming})`, camera, 0, viewWidth, 220);
   // Rising heavy aura wisps from the carriage floor
   for (let i = 0; i < 14; i++) {
     const phase = reduced ? (i * 0.19) % 1 : ((frame.clock * (0.28 + (i % 3) * 0.08) + i * 0.23) % 1);
@@ -721,15 +878,7 @@ function unknownAuraAndSpirit(a, camera, viewWidth, frame) {
     glow(a, sx, sy - 24, 44, '142,216,204');
     c.save();
     c.globalAlpha = pulse;
-    // Translucent draped spirit body
-    a.box('#c7ebe4', sx - 8, sy - 46, 16, 13);
-    a.box('#9ad1c9', sx - 11, sy - 33, 22, 24);
-    a.box('#6ca8a3', sx - 9, sy - 9, 18, 12);
-    a.box('#4b7f7e', sx - 7, sy + 3, 5, 7);
-    a.box('#4b7f7e', sx + 2, sy + 2, 5, 8);
-    // Hollow dark eyes
-    a.box('#0e1c22', sx - 4, sy - 41, 2, 3);
-    a.box('#0e1c22', sx + 2, sy - 41, 2, 3);
+    drawSpirit(c, sx, sy, reduced ? 0 : Math.sin(frame.clock * 1.8) * 2);
     // Whisper waves reaching toward the player on beat 2
     if (beat >= 2 && !reduced) {
       for (let wIdx = 0; wIdx < 3; wIdx++) {
@@ -770,22 +919,11 @@ function unknownStationFlash(a, camera, viewWidth, frame) {
   wallLamp(a, center - 12, 86, 54);
   floor(a, frame.width, '#3a4c52', false);
   // Slumped, motionless player on the bench
-  player(a, {
-    ...frame,
-    sceneId: 'arrival',
-    facing: 1,
-    pose: 'seated',
-    poseAge: 1,
-    moving: false,
-    walk: 0,
-    time: 0,
-    reduced: false,
-  }, center - 24, platformY);
+  player(a, { facing: 1, pose: 'fallen', collapse: 1 }, center - 24, platformY - 4);
   // Glowing phone on the bench beside their hand (undelivered message to Ma)
   const phoneX = center + 8;
   const phoneY = 149;
-  const phonePulse = frame.reduced ? 22 : 20 + Math.round(Math.sin(frame.clock * 4) * 4);
-  glow(a, phoneX + 4, phoneY + 2, phonePulse, '163,218,198');
+  glow(a, phoneX + 4, phoneY + 2, 22, '163,218,198');
   a.box(ink, phoneX, phoneY, 10, 6);
   a.box('#a8dec9', phoneX + 1, phoneY + 1, 8, 4);
   a.box('#ffffff', phoneX + 2, phoneY + 2, 4, 1);
@@ -804,7 +942,7 @@ function unknownStationFlash(a, camera, viewWidth, frame) {
   a.box('#f5c382', staffX, 111, 2, 6);
   a.box('#f5c382', staffX, 119, 2, 2);
   // Brief flash-cut white fade on entry
-  if (!frame.reduced && (frame.dialogueAge ?? 1) < 0.32) {
+  if (!frame.reduced && frame.dialogueIndex === 4 && (frame.dialogueAge ?? 1) < 0.32) {
     const flashAlpha = (1 - (frame.dialogueAge ?? 0) / 0.32) * 0.85;
     c.save();
     c.fillStyle = `rgba(232, 242, 236, ${flashAlpha.toFixed(3)})`;
@@ -814,170 +952,12 @@ function unknownStationFlash(a, camera, viewWidth, frame) {
 }
 
 function person(a, x, y, style, options = {}) {
-  const {
-    facing = 1,
-    moving = false,
-    walk = 0,
-    clock = 0,
-    reduced = false,
-    reach = 0,
-    shocked = false,
-    relieved = false,
-  } = typeof options === 'number' ? { reach: options < 0 ? 1 : 0 } : options;
-  const { c } = a;
-  c.save();
-  c.translate(Math.round(x), y);
-  c.scale(facing, 1);
-  // Ground shadow
-  a.box('rgba(12,24,29,0.62)', -12, -1, 25, 3);
-  a.box('rgba(12,24,29,0.4)', -15, 0, 28, 4);
-  const step = Math.floor(walk / 9) % 8;
-  const stride = moving ? [5, 3, 0, -3, -5, -3, 0, 3][step] : 1;
-  const bob = moving ? [0, 1, 2, 1, 0, 1, 2, 1][step] : (!reduced && !shocked ? Math.round(Math.sin(clock * 2.4) * 0.5) : 0);
-  const shoulder = -39 + bob + (relieved ? 1 : 0);
-  const pants = style === 'baker' ? '#3a4a52' : '#253743';
-  const pantsShade = style === 'baker' ? '#2c3a42' : '#1d2d37';
-  // Animated legs & shoes matching player scale
-  for (const side of [-1, 1]) {
-    const foot = side * stride - (side === -1 ? 3 : 0);
-    const lift = moving && (side === -1 ? step < 4 : step >= 4) ? 2 : 0;
-    a.box(ink, side * 3 - 3, -22, 7, 12);
-    a.box(side === 1 ? pants : pantsShade, side * 3 - 2, -21, 5, 10);
-    a.box(ink, foot - 3, -14, 7, 13 - lift);
-    a.box(side === 1 ? pants : pantsShade, foot - 2, -13, 4, 10 - lift);
-    a.box(ink, foot - 4, -5 - lift, 11, 5);
-    a.box('#2a282c', foot - 3, -3 - lift, 9, 2);
-  }
-  // Back arm
-  const backArmY = shocked ? shoulder + 1 : shoulder + 9;
-  a.box(ink, -10, backArmY, 5, 12);
-  a.box(style === 'baker' ? '#c8a674' : '#35505e', -9, backArmY + 1, 3, 9);
-  a.box('#c89370', -9, backArmY + 10, 3, 3);
-  // Torso (station uniform with hi-vis vest & lanyard for worker; apron for baker)
-  a.box(ink, -8, shoulder + 3, 17, 19);
-  if (style === 'baker') {
-    a.box('#d8b885', -7, shoulder + 4, 15, 17);
-    a.box('#efe0c4', -5, shoulder + 8, 11, 13);
-    a.box('#b59062', -6, shoulder + 8, 13, 2);
-  } else {
-    a.box('#355160', -7, shoulder + 4, 15, 17);
-    // High-visibility station vest
-    a.box('#cfa04d', -6, shoulder + 6, 13, 14);
-    a.box('#f2dc96', -6, shoulder + 12, 13, 2);
-    a.box('#f2dc96', -6, shoulder + 16, 13, 2);
-    // Crisp collar & station ID badge
-    a.box('#e6e9e1', -2, shoulder + 4, 6, 2);
-    a.box('#a33f3f', 1, shoulder + 6, 1, 5);
-    a.box('#e8ece4', 0, shoulder + 10, 3, 3);
-  }
-  // Front arm (reaches forward smoothly during handoff/log, or raises in shock)
-  const reachPx = Math.round(reach * 8);
-  const armY = shocked ? shoulder + 2 : shoulder + 11 - Math.round(reach * 3);
-  const armLen = 7 + reachPx;
-  a.box(ink, 2, armY - 1, armLen, 6);
-  a.box(style === 'baker' ? '#dfb984' : '#406070', 3, armY, armLen - 2, 4);
-  a.box('#d9a47e', 2 + armLen - 2, armY + 1, 4, 3);
-  // Neck
-  a.box('#c7916d', -1, shoulder + 1, 5, 3);
-  // Head & expressive face
-  const headY = shoulder - 12 - (shocked ? 1 : 0);
-  a.box(ink, -8, headY, 16, 14);
-  a.box('#c7926e', -4, headY + 4, 11, 9);
-  a.box('#ebb387', 3, headY + 4, 4, 7);
-  // Hair & cap
-  if (style === 'baker') {
-    a.box('#ede4d3', -7, headY - 4, 14, 6);
-    a.box('#cbbfaa', -8, headY + 1, 15, 2);
-    a.box('#2b272a', -7, headY + 3, 4, 6);
-  } else {
-    // Tied-back hair bun + navy station cap with brass badge
-    a.box('#23252e', -11, headY + 4, 4, 6);
-    a.box('#23252e', -7, headY + 3, 5, 7);
-    a.box('#233845', -8, headY - 3, 15, 6);
-    a.box('#355262', -7, headY - 2, 12, 2);
-    a.box('#182832', 2, headY + 2, 8, 2);
-    a.box('#f5c382', 1, headY - 1, 3, 2);
-  }
-  // Eyes & blink + shocked mouth
-  const blink = !reduced && !shocked && (clock + 1.7) % 4.3 > 4.16;
-  a.box('#3e2e2a', 4, headY + 6, 2, blink ? 1 : 2);
-  if (!blink) a.box('#f7dfc2', 6, headY + 6, 1, 1);
-  if (shocked) {
-    a.box('#5e3832', 4, headY + 10, 2, 2);
-  }
-  c.restore();
+  drawFigure(a, x, y, style, typeof options === 'number' ? { reach: Number(options < 0) } : options);
 }
 
 function player(a, frame, x, y = platformY) {
-  const { c } = a;
-  c.save();
-  c.translate(Math.round(x), y);
-  c.scale(frame.facing, 1);
-  a.box('rgba(12,24,29,0.66)', -13, -1, 27, 3);
-  a.box('rgba(12,24,29,0.46)', -17, 0, 30, 4);
-  const seated = frame.pose === 'seated' || frame.pose === 'rise' && frame.poseAge < 0.16;
-  const rising = frame.pose === 'rise' && !seated && !frame.reduced;
-  const turning = frame.pose === 'turn';
-  const reaching = frame.pose === 'interact';
-  const step = Math.floor(frame.walk / 9) % 8;
-  const stride = frame.moving ? [6, 3, 0, -3, -6, -3, 0, 3][step] : 1;
-  const bob = frame.moving ? [0, 1, 2, 1, 0, 1, 2, 1][step] : 0;
-  const shoulder = seated ? -26 : rising ? -32 : -39 + bob;
-  const lean = seated ? 4 : rising ? 3 : frame.moving ? 1 : 0;
-  const legColor = '#344753';
-  if (seated) {
-    a.box(ink, -6, -24, 22, 8);
-    a.box(legColor, -5, -23, 20, 5);
-    a.box(ink, 10, -18, 7, 16);
-    a.box(legColor, 11, -17, 4, 12);
-    a.box('#b5967b', 11, -5, 9, 4);
-  } else {
-    for (const side of [-1, 1]) {
-      const foot = side * stride - (side === -1 ? 3 : 0);
-      const lift = frame.moving && (side === -1 ? step < 4 : step >= 4) ? 2 : 0;
-      a.box(ink, side * 3 - 3, -22, 7, 12);
-      a.box(side === 1 ? legColor : '#2a3b46', side * 3 - 2, -21, 5, 10);
-      a.box(ink, foot - 3, -14, 7, 13 - lift);
-      a.box(side === 1 ? '#475461' : '#2b3d48', foot - 2, -13, 4, 10 - lift);
-      a.box(ink, foot - 4, -5 - lift, 11, 5);
-      a.box('#b59b80', foot - 3, -3 - lift, 9, 2);
-    }
-  }
-  a.box(ink, -13 + lean, shoulder + 5, 9, 18);
-  a.box('#80654e', -12 + lean, shoulder + 6, 7, 15);
-  a.box('#bc8b59', -12 + lean, shoulder + 8, 2, 10);
-  a.box(ink, -8 + lean, shoulder + 3, 17, 19);
-  a.box('#bd794d', -7 + lean, shoulder + 3, 15, 17);
-  a.box('#df985c', -6 + lean, shoulder + 4, 10, 4);
-  a.box('#93583e', -7 + lean, shoulder + 17, 15, 4);
-  a.box('#eec08a', 1 + lean, shoulder + 8, 1, 9);
-  a.box('#47474a', -4 + lean, shoulder + 4, 2, 14);
-  const handX = reaching ? 13 : 5 - Math.round(stride / 2);
-  const handY = shoulder + (reaching ? 8 : 17);
-  a.box(ink, handX - 2 + lean, handY - 8, reaching ? 10 : 7, 10);
-  a.box('#d9955a', handX - 1 + lean, handY - 7, reaching ? 9 : 5, 7);
-  a.box('#d7a27a', handX + lean + (reaching ? 7 : 0), handY, 4, 3);
-  if (reaching && frame.sceneId === 'arrival') {
-    a.box(ink, handX + lean + 9, handY - 8, 5, 9);
-    a.box('#a3d0bd', handX + lean + 10, handY - 7, 3, 5);
-  }
-  const asleep = seated && !frame.reduced && frame.time < 0.45;
-  const headX = lean + (turning ? -2 : asleep ? 3 : 0);
-  const headY = shoulder - (seated ? asleep ? 5 : 9 : 12);
-  a.box(ink, headX - 8, headY, 16, 14);
-  a.box('#c7926e', headX - 4, headY + 4, 11, 9);
-  a.box('#edb487', headX + 3, headY + 4, 4, 7);
-  a.box('#232832', headX - 8, headY - 2, 14, 6);
-  a.box('#433d40', headX - 7, headY - 2, 11, 2);
-  a.box('#262832', headX - 7, headY + 3, 5, 7);
-  a.box('#a67661', headX - 4, headY + 8, 2, 3);
-  const blink = !frame.reduced && frame.clock % 4.7 > 4.55;
-  a.box('#58423d', headX + 4, headY + 6, 2, asleep || blink ? 1 : 2);
-  if (!asleep && !blink) a.box('#f1d2a6', headX + 6, headY + 6, 1, 1);
-  a.box('#d29a72', headX - 1, shoulder + 1, 5, 4);
-  c.restore();
+  drawFigure(a, x, y, 'traveler', frame);
 }
-
 function rescuePlatform(a, w, dawn) {
   platformBehind(a, w, dawn);
   platformFront(a, w, dawn);
@@ -1046,6 +1026,11 @@ function getLayers(canvas, frame) {
   return layers;
 }
 
+// Blend the last contact pose into standing after a scripted approach ends.
+function approachWeight(age, duration, reduced) {
+  return reduced ? 0 : Math.max(0, Math.min(1, age / .09, 1 - (age - duration) / .14));
+}
+
 function drawIntro(a, w, frame) {
   const page = frame.introPage ?? 0;
   const age = frame.reduced ? 2.2 : frame.time;
@@ -1054,6 +1039,7 @@ function drawIntro(a, w, frame) {
     wall(a, w, 29, '#263e44');
     floor(a, w, '#24363c', false);
     window(a, 46, 48, 128, 72, w);
+    reflectedWindow(a, 47, 125);
     // Dim unoccupied cubicle desks in the background
     for (const dx of [24, 108]) {
       a.box(ink, dx, 146, 62, 31);
@@ -1111,7 +1097,8 @@ function drawIntro(a, w, frame) {
         pose: 'idle',
         poseAge: 1,
         moving,
-        walk: moving ? age * 115 : 0,
+        walk: rushX - 238,
+        gaitWeight: approachWeight(age, (392 - 238) / 78, frame.reduced),
         time: 1,
       }, rushX, platformY);
     }
@@ -1148,7 +1135,8 @@ function drawIntro(a, w, frame) {
     pose: 'idle',
     poseAge: 1,
     moving: running,
-    walk: running ? age * 145 : 0,
+    walk: runX - 74,
+    gaitWeight: approachWeight(age, (378 - 74) / 98, frame.reduced),
     time: 1,
   }, runX, platformY);
   rain(a, 0, 0, w, 175, frame.clock, frame.reduced);
@@ -1191,17 +1179,18 @@ export function drawWorld(canvas, frame) {
   } else if (frame.sceneId === 'ending_escape') {
     const beat = frame.dialogueIndex ?? -1;
     const ridingHome = beat >= 5 || frame.endingDone;
-    const bakerWalk = Math.min(age, 1.1);
-    const bakerX = 305 - Math.round(bakerWalk * 12);
+    const bakerTravel = Math.min(age * 28, 28);
+    const bakerX = 389 - bakerTravel;
     person(a, bakerX, platformY, 'baker', {
-      facing: 1,
-      moving: !frame.reduced && bakerWalk < 1.1,
-      walk: bakerWalk * 95,
+      facing: -1,
+      moving: !frame.reduced && bakerTravel < 28,
+      walk: bakerTravel,
+      gaitWeight: approachWeight(age, 1, frame.reduced),
       clock: frame.clock,
       reduced: frame.reduced,
-      reach: beat >= 2 ? 0.75 : 0,
+      reach: beat === 2 ? 1 : 0,
     });
-    if (beat === 2) a.box('#edbb7b', bakerX + 14, 145, 7, 4);
+    if (beat === 2) a.box('#edbb7b', bakerX - 16, 142, 7, 4);
     lampSignal(a, 582, 115, frame.clock, frame.reduced);
     if (beat === 3 || beat === 4) {
       const pullIn = beat === 4 || frame.reduced ? 1 : Math.min(1, (frame.dialogueAge ?? 0) / 1.1);
@@ -1225,7 +1214,7 @@ export function drawWorld(canvas, frame) {
       });
     }
     if (!ridingHome) {
-      player(a, frame, frame.x);
+      player(a, beat === 2 ? { ...frame, reach: 1 } : frame, frame.x);
     }
     rain(a, camera, 6, canvas.width, 163, frame.clock, frame.reduced);
     context.restore();
@@ -1237,7 +1226,13 @@ export function drawWorld(canvas, frame) {
       return;
     }
     unknownInterior(a, frame.width, age, frame.reduced);
-    player(a, frame, frame.x);
+    if (frame.dialogueIndex === 3) {
+      const progress = frame.reduced ? 1 : Math.min(1, (frame.dialogueAge ?? 0) / 0.9);
+      const collapse = progress * progress * (3 - 2 * progress);
+      player(a, { ...frame, pose: 'fallen', collapse }, frame.x);
+    } else {
+      player(a, frame, frame.x);
+    }
     unknownAuraAndSpirit(a, camera, canvas.width, frame);
     context.restore();
     return;
@@ -1261,7 +1256,8 @@ export function drawWorld(canvas, frame) {
       person(a, worker, platformY, 'worker', {
         facing: 1,
         moving: walkingIn,
-        walk: approach * 105,
+        walk: worker - 236,
+        gaitWeight: approachWeight(age, 2.2, frame.reduced),
         clock: frame.clock,
         reduced: frame.reduced,
         reach,

@@ -26,6 +26,7 @@ export function createInterface(root) {
           </div>
         </div>
         <article class="story-card story-card-demo" aria-labelledby="demo-story-title">
+          <canvas class="story-still" width="440" height="220" aria-hidden="true"></canvas>
           <div class="story-card-top">
             <span class="story-badge story-badge-live"><span class="signal" aria-hidden="true"></span>Playable demo</span>
             <span class="story-meta">Sta. Brigida · 12:13 AM · 3 endings</span>
@@ -257,7 +258,7 @@ export function createInterface(root) {
   let promptPosition;
 
   return {
-    shell, heading, prompt, stage, canvas, fullscreen, mute,
+    shell, heading, prompt, stage, canvas, fullscreen, mute, storyStill: find('.story-still'),
     playDemo, dashboardButton, endingDashboard, dialogueLine,
     lockTurn, lockCancel, radioDown, radioUp, radioLock, radioCancel,
     restart: find('#restart-button'),

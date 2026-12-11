@@ -177,10 +177,41 @@ button:focus-visible, h2:focus-visible, #ending-heading:focus {
 }
 
 .story-card-demo {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  min-height: 285px;
   border-color: #7d6442;
   background: radial-gradient(circle at 0% 0%, #2a3428 0%, #182722 52%, #15211d 100%);
   box-shadow: 0 20px 56px #060d0a5e;
   transition: transform 180ms var(--ease-out), border-color 180ms ease;
+}
+
+.story-still {
+  position: absolute;
+  z-index: -2;
+  inset: 0 0 0 auto;
+  width: 60%;
+  object-fit: cover;
+  object-position: center;
+}
+.story-card-demo::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background: linear-gradient(90deg, #131f22 30%, #131f22ef 44%, #131f2200 77%),
+    linear-gradient(0deg, #10181ded, transparent 42%, transparent 74%, #10181da8);
+}
+.story-card-demo .story-card-body { max-width: 49%; }
+.story-card-demo .story-card-body h3 { font-size: clamp(2.2rem, 4vw, 3.4rem); }
+.story-card-demo .story-meta { color: #fff2d9; text-shadow: 0 1px 4px #101819; }
+.story-card-demo .story-card-footer { border-color: #c2a98752; }
+@media (max-width: 660px) {
+  .story-still { inset: 0 0 auto; width: 100%; height: 150px; }
+  .story-card-demo::before { background: linear-gradient(0deg, #15211d 0 calc(100% - 150px), transparent calc(100% - 75px)); }
+  .story-card-demo .story-card-top { margin-top: 134px; }
+  .story-card-demo .story-card-body { max-width: none; }
 }
 
 .story-card-demo:hover {
@@ -662,7 +693,7 @@ canvas {
 #prompt {
   position: absolute;
   z-index: 1;
-  top: 49%;
+  top: 39%;
   transform: translate(-50%, -50%);
   display: flex;
   align-items: center;
@@ -731,7 +762,8 @@ kbd {
 
 #speaker { margin-bottom: 7px; font-size: 0.85rem; }
 #line, #ending-outcome { font-size: clamp(1.1875rem, 2.2vw, 1.5rem); line-height: 1.4; }
-#line { min-height: 1.4em; }
+#line { min-height: 1.4em; font-family: Georgia, serif; color: #fff2d9; }
+#stage[data-scene="intro"] canvas { object-fit: contain; background: #10191d; }
 #line.is-typing::after {
   display: inline-block;
   width: 0.5ch;
