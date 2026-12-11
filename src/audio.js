@@ -326,6 +326,32 @@ export function createAudio() {
     }
   }
 
+  function blip(pitch = 440) {
+    if (!context || !master || muted || context.state !== 'running') return;
+    const at = context.currentTime;
+    const source = context.createOscillator();
+    const filter = context.createBiquadFilter();
+    const level = gain(0);
+    source.type = 'triangle';
+    source.frequency.setValueAtTime(pitch, at);
+    source.frequency.exponentialRampToValueAtTime(pitch * 0.88, at + 0.032);
+    filter.type = 'lowpass';
+    filter.frequency.value = 1350;
+    source.connect(filter);
+    filter.connect(level);
+    level.connect(master);
+    level.gain.setValueAtTime(0, at);
+    level.gain.linearRampToValueAtTime(0.034, at + 0.004);
+    level.gain.exponentialRampToValueAtTime(0.0008, at + 0.032);
+    source.onended = () => {
+      source.disconnect();
+      filter.disconnect();
+      level.disconnect();
+    };
+    source.start(at);
+    source.stop(at + 0.035);
+  }
+
   function reset() {
     stopScene();
     sceneId = null;
@@ -333,5 +359,5 @@ export function createAudio() {
     foot = 0;
   }
 
-  return { unlock, setMuted, enter, cue, proximity, step, reset };
+  return { unlock, setMuted, enter, cue, proximity, step, blip, reset };
 }

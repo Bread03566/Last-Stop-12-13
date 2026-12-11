@@ -129,9 +129,10 @@ export function createInterface(root) {
           <p class="inventory"><span>POCKETS</span> <strong id="inventory"></strong></p>
         </div>
         <section id="dialogue" aria-labelledby="speaker" hidden>
-          <div id="dialogue-line" aria-live="polite" aria-atomic="true">
+          <div id="dialogue-line">
             <h3 id="speaker"></h3>
             <p id="line"></p>
+            <p id="dialogue-announce" class="visually-hidden" aria-live="polite" aria-atomic="true"></p>
           </div>
           <div id="dialogue-actions"></div>
         </section>
@@ -171,6 +172,9 @@ export function createInterface(root) {
   const prompt = find('#prompt');
   const caption = find('#caption');
   const dialogue = find('#dialogue');
+  const dialogueLine = find('#dialogue-line');
+  const line = find('#line');
+  const dialogueAnnounce = find('#dialogue-announce');
   const actions = find('#dialogue-actions');
   const time = find('#station-time');
   const controls = find('.controls');
@@ -188,7 +192,7 @@ export function createInterface(root) {
 
   return {
     shell, heading, prompt, stage, canvas, fullscreen, mute,
-    playDemo, dashboardButton, endingDashboard,
+    playDemo, dashboardButton, endingDashboard, dialogueLine,
     restart: find('#restart-button'),
     playAgain: find('#play-again'),
     interact: find('#interact-button'),
@@ -244,6 +248,13 @@ export function createInterface(root) {
     setCaption(text) {
       if (caption.textContent !== text) caption.textContent = text;
     },
+    setInventory(labels) {
+      find('#inventory').textContent = labels.join(', ') || 'Empty';
+    },
+    setDialogueLine(text, typing = false) {
+      if (line.textContent !== text) line.textContent = text;
+      line.classList.toggle('is-typing', typing);
+    },
     setMute(muted) {
       mute.textContent = muted ? 'Unmute audio' : 'Mute audio';
       mute.setAttribute('aria-pressed', String(muted));
@@ -271,9 +282,12 @@ export function createInterface(root) {
         promptPosition = rounded;
       }
     },
-    showDialogue(page, buttons, { inspection, index, total }) {
+    showDialogue(page, buttons, { inspection, index, total, visibleText }) {
       find('#speaker').textContent = page[0];
-      find('#line').textContent = page[1];
+      const text = visibleText ?? page[1];
+      line.textContent = text;
+      line.classList.toggle('is-typing', text.length < page[1].length);
+      dialogueAnnounce.textContent = `${page[0]}. ${page[1]}`;
       phone.hidden = inspection?.kind !== 'phone';
       log.hidden = inspection?.kind !== 'log';
       if (!phone.hidden) {

@@ -558,6 +558,20 @@ kbd {
 
 #speaker { margin-bottom: 7px; font-size: 0.85rem; }
 #line, #ending-outcome { font-size: clamp(1.1875rem, 2.2vw, 1.5rem); line-height: 1.4; }
+#line { min-height: 1.4em; }
+#line.is-typing::after {
+  display: inline-block;
+  width: 0.5ch;
+  height: 0.95em;
+  margin-left: 3px;
+  vertical-align: -0.1em;
+  background: var(--amber);
+  animation: caret-blink 540ms steps(2, end) infinite;
+  content: "";
+}
+@keyframes caret-blink {
+  50% { opacity: 0; }
+}
 #dialogue-actions,
 .ending-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .ending-actions { justify-content: flex-end; }
@@ -668,6 +682,7 @@ body:has(.game-shell.is-fullscreen) {
 
 .game-shell.is-fullscreen .station,
 .game-shell:fullscreen .station {
+  position: relative;
   flex: 1 1 0;
   min-height: 0;
   display: flex;
@@ -681,10 +696,6 @@ body:has(.game-shell.is-fullscreen) {
 .game-shell:fullscreen .station-bar,
 .game-shell.is-fullscreen .information,
 .game-shell:fullscreen .information,
-.game-shell.is-fullscreen #dialogue,
-.game-shell:fullscreen #dialogue,
-.game-shell.is-fullscreen #ending-summary,
-.game-shell:fullscreen #ending-summary,
 .game-shell.is-fullscreen .controls,
 .game-shell:fullscreen .controls {
   flex: 0 0 auto;
@@ -694,8 +705,26 @@ body:has(.game-shell.is-fullscreen) {
 .game-shell:fullscreen #dialogue,
 .game-shell.is-fullscreen #ending-summary,
 .game-shell:fullscreen #ending-summary {
+  position: absolute;
+  left: 20px;
+  right: 20px;
+  bottom: 118px;
+  z-index: 12;
   max-height: 45dvh;
   overflow-y: auto;
+  border: 1px solid #8c6e44;
+  border-left: 3px solid var(--amber);
+  border-radius: 5px;
+  background: rgba(29, 43, 36, 0.96);
+  box-shadow: 0 18px 48px rgba(6, 13, 10, 0.78);
+  animation: feedback-in 160ms var(--ease-out) both;
+}
+
+.game-shell.is-fullscreen .station:has(.controls[hidden]) #dialogue,
+.game-shell:fullscreen .station:has(.controls[hidden]) #dialogue,
+.game-shell.is-fullscreen .station:has(.controls[hidden]) #ending-summary,
+.game-shell:fullscreen .station:has(.controls[hidden]) #ending-summary {
+  bottom: 58px;
 }
 
 .game-shell.is-fullscreen #stage,
@@ -710,10 +739,25 @@ body:has(.game-shell.is-fullscreen) {
   .game-shell:fullscreen .masthead {
     padding: 8px 11px;
   }
+  .game-shell.is-fullscreen #dialogue,
+  .game-shell:fullscreen #dialogue,
+  .game-shell.is-fullscreen #ending-summary,
+  .game-shell:fullscreen #ending-summary {
+    left: 11px;
+    right: 11px;
+    bottom: 126px;
+  }
+  .game-shell.is-fullscreen .station:has(.controls[hidden]) #dialogue,
+  .game-shell:fullscreen .station:has(.controls[hidden]) #dialogue,
+  .game-shell.is-fullscreen .station:has(.controls[hidden]) #ending-summary,
+  .game-shell:fullscreen .station:has(.controls[hidden]) #ending-summary {
+    bottom: 66px;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .dashboard, #phone-view, #log-view, #item-pickup, .pickup-key { animation: none; }
+  .dashboard, #phone-view, #log-view, #item-pickup, .pickup-key, #line.is-typing::after,
+  .game-shell.is-fullscreen #dialogue, .game-shell.is-fullscreen #ending-summary { animation: none; }
   button, .story-card-demo { transition: none; }
   .story-card-demo:hover, button:active:not(:disabled) { transform: none; }
 }

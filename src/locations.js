@@ -13,12 +13,13 @@ export const spaces = {
     ],
   },
   office: {
-    width: 580, name: 'Night office', spawn: { staff_exit: 80 }, start: 80,
+    width: 660, name: 'Night office', spawn: { staff_exit: 568 }, start: 80,
     objects: [
       spot('concourse', 55, 'Concourse', 'return_concourse'),
       spot('log', 230, 'Read night log'),
       spot('drawer', 328, 'Open STAFF KEY drawer', 'secure_staff_key'),
       spot('platform', 525, 'Platform', 'visit_platform'),
+      spot('corridor', 610, 'Staff corridor', 'secure_staff_key'),
     ],
   },
   platform: {

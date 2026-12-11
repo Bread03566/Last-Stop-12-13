@@ -137,8 +137,62 @@ function closeDialogue(complete = true) {
   if (complete) previous.done?.();
 }
 
+function voicePitch(speaker) {
+  const lower = speaker.toLowerCase();
+  if (lower.includes('loudspeaker') || lower.includes('carriage')) return 320;
+  if (lower.includes('first shift') || lower.includes('attendant') || lower.includes('dawn')) return 510;
+  if (lower.includes('phone') || lower.includes('log')) return 560;
+  if (lower.includes('baker')) return 365;
+  return 420;
+}
+
+function isTyping() {
+  if (!dialogue) return false;
+  const fullText = dialogue.pages[dialogue.index]?.[1] ?? '';
+  return (dialogue.typed ?? fullText.length) < fullText.length;
+}
+
+function finishTyping() {
+  if (!dialogue) return;
+  const fullText = dialogue.pages[dialogue.index]?.[1] ?? '';
+  dialogue.typed = fullText.length;
+  dialogue.typeWait = 0;
+  ui.setDialogueLine(fullText, false);
+}
+
+function updateTypewriter(dt) {
+  if (!dialogue) return;
+  const [speaker, fullText] = dialogue.pages[dialogue.index];
+  if (dialogue.typed >= fullText.length) return;
+  if (motion.matches) {
+    finishTyping();
+    return;
+  }
+  dialogue.typeWait -= dt;
+  let changed = false;
+  while (dialogue.typeWait <= 0 && dialogue.typed < fullText.length) {
+    const ch = fullText[dialogue.typed];
+    dialogue.typed++;
+    changed = true;
+    if (/\S/.test(ch)) {
+      dialogue.blipCount = (dialogue.blipCount || 0) + 1;
+      if (dialogue.blipCount % 2 === 1) {
+        audio.blip(voicePitch(speaker) + ((dialogue.blipCount % 3) - 1) * 18);
+      }
+    }
+    dialogue.typeWait += /[.!?—]/.test(ch) ? 0.085 : ch === ',' ? 0.05 : ch === ' ' ? 0.016 : 0.025;
+  }
+  if (changed) {
+    ui.setDialogueLine(fullText.slice(0, dialogue.typed), dialogue.typed < fullText.length);
+  }
+}
+
 function advanceDialogue() {
   if (!dialogue || dialogue.choice) return;
+  if (isTyping()) {
+    finishTyping();
+    return;
+  }
   if (++dialogue.index < dialogue.pages.length) renderDialogue();
   else closeDialogue();
 }
@@ -147,6 +201,7 @@ function renderDialogue() {
   const active = dialogue;
   const index = active.index;
   const page = active.pages[index];
+  const fullText = page[1];
   const stillCurrent = (run) => () => {
     if (dialogue === active && active.index === index) run();
   };
@@ -166,11 +221,16 @@ function renderDialogue() {
   if (active.played !== active.index) {
     active.onPage?.(active.index);
     active.played = active.index;
+    active.pageAt = clock;
+    active.typed = motion.matches ? fullText.length : 0;
+    active.typeWait = 0;
+    active.blipCount = 0;
   }
   ui.showDialogue(page, buttons, {
     inspection: active.inspections?.[index] ?? active.inspection,
     index,
     total: active.pages.length,
+    visibleText: fullText.slice(0, active.typed ?? fullText.length),
   });
 }
 
@@ -188,7 +248,7 @@ function enterScene(previous) {
   view = getViewModel(story, state);
   space = spaces[state.sceneId];
   player.x = space.spawn?.[previous] ?? space.start;
-  player.facing = previous === 'staff_exit' && state.sceneId === 'office' ? 1 : player.facing;
+  player.facing = previous === 'staff_exit' && state.sceneId === 'office' ? -1 : player.facing;
   player.pose = state.sceneId === 'arrival' && !visited.stood ? 'seated' : 'idle';
   player.poseAt = clock;
   player.moving = false;
@@ -291,8 +351,29 @@ function interact() {
     case 'drawer':
       audio.cue('latch');
       speak(state.inventory.length ? moments.drawerEmpty : moments.drawer, {
-        done: () => choose(choice.id),
+        done: () => {
+          if (state.inventory.includes('staff_key')) return;
+          const granted = applyChoice(story, state, choice.id);
+          if (granted === state) return;
+          const acquired = granted.inventory.find(item => !state.inventory.includes(item));
+          // Stay in the office after picking up the key so the player walks to a door instead of teleporting.
+          state = applyChoice(story, granted, 'return_office');
+          view = getViewModel(story, state);
+          ui.setInventory(view.inventoryLabels);
+          if (acquired) {
+            ui.showPickup(story.items[acquired]);
+            pickupUntil = clock + 3;
+            audio.cue('reply');
+          }
+        },
       });
+      break;
+    case 'corridor':
+      if (state.sceneId === 'office' && !state.inventory.includes('staff_key')) {
+        speak([['Service passage', 'This passage leads to the locked staff exit. Grab the Staff key from the desk drawer first.']]);
+        break;
+      }
+      choose(choice.id);
       break;
     case 'carriage':
       if (clock - trainStart >= TRAIN_OPEN) choose(choice.id);
@@ -463,6 +544,7 @@ function frame(now) {
   const dt = lastFrame === undefined ? 0 : Math.min((now - lastFrame) / 1000, 0.05);
   clock += dt;
   lastFrame = now;
+  updateTypewriter(dt);
   if (introActive) {
     if (ui.canvas.width !== 512) ui.canvas.width = 512;
     drawWorld(ui.canvas, {
@@ -489,6 +571,7 @@ function frame(now) {
     train: trainStart === null ? -1 : clock - trainStart,
     objects: space.objects, hasKey: state.inventory.includes('staff_key'),
     dialogueIndex: dialogue ? dialogue.index : -1,
+    dialogueAge: dialogue ? Math.max(0, clock - (dialogue.pageAt ?? clock)) : 0,
   });
   updatePrompt();
   requestAnimationFrame(frame);
@@ -546,6 +629,9 @@ for (const button of ui.directions) {
 
 ui.prompt.addEventListener('click', () => { audio.unlock(); interact(); });
 ui.interact.addEventListener('click', () => { audio.unlock(); interact(); });
+ui.dialogueLine.addEventListener('click', () => {
+  if (isTyping()) finishTyping();
+});
 ui.playDemo.addEventListener('click', openDemo);
 for (const button of [ui.dashboardButton, ui.endingDashboard]) {
   button.addEventListener('click', openDashboard);

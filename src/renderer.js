@@ -255,7 +255,7 @@ function tiledGrille(a, x) {
   a.box(ink, x - 4, 138, 8, 10);
   a.box('#ba8a55', x - 3, 141, 6, 6);
   a.box(ink, x, 143, 1, 2);
-  sign(a, 'LABAS / EXIT', x, 74);
+  sign(a, 'STREET EXIT', x, 74);
 }
 
 function loudspeaker(a, x) {
@@ -275,8 +275,8 @@ function ticketWindow(a, x) {
   a.box(ink, x - 46, 137, 92, 6);
   a.box('#aa8770', x - 45, 137, 90, 2);
   a.box('#455756', x - 25, 149, 50, 16);
-  a.text('SARADO', x - 13, 155, '#b2b6a1');
-  sign(a, 'TIKET / TICKETS', x, 83, '#cfc496', deep);
+  a.text('CLOSED', x - 13, 155, '#b2b6a1');
+  sign(a, 'TICKETS', x, 83, '#cfc496', deep);
 }
 
 function concourse(a, w) {
@@ -287,16 +287,16 @@ function concourse(a, w) {
   roof(a, w, 34);
   a.box(teal, 12, 60, 182, 18);
   sign(a, 'STA. BRIGIDA', 102, 50, light, '#24414b', 2);
-  a.text('ESTASYON / MAYNILA', 67, 71, '#bcc7af');
+  a.text('STATION / MANILA', 71, 71, '#bcc7af');
   loudspeaker(a, 174);
   loudspeaker(a, 580);
   tiledGrille(a, 244);
   clockFace(a, 244, 44);
-  door(a, 397, 'TANGGAPAN', 'OFFICE', '#94614a', true);
-  door(a, 620, 'PLATAPORMA >', 'TRAINS');
-  door(a, 785, 'STAFF LANG', 'STAFF ONLY');
-  poster(a, 292, 91, 'INGAT', '#c6ab77');
-  poster(a, 324, 86, 'ABISO', '#a7ac8f');
+  door(a, 397, 'OFFICE', 'STATION OFFICE', '#94614a', true);
+  door(a, 620, 'PLATFORM >', 'TRAINS');
+  door(a, 785, 'STAFF EXIT', 'STAFF ONLY');
+  poster(a, 292, 91, 'ALERT', '#c6ab77');
+  poster(a, 324, 86, 'NOTICE', '#a7ac8f');
   bench(a, 111);
   a.box(ink, 121, 151, 9, 5);
   a.box('#78adad', 122, 151, 7, 2);
@@ -311,8 +311,9 @@ function concourse(a, w) {
 function office(a, w, hasKey) {
   wall(a, w, 32, '#465d59');
   roof(a, w, 24);
-  door(a, 55, '< LOBBY', 'CONCOURSE');
-  door(a, 525, 'PLATAPORMA >', 'TRAINS');
+  door(a, 55, '< CONCOURSE', 'MAIN HALL');
+  door(a, 525, 'PLATFORM >', 'TRAINS');
+  door(a, 610, 'STAFF EXIT >', 'CORRIDOR', '#5c6357', true);
   window(a, 390, 67, 88, 51, w);
   for (let y = 68; y < 115; y += 6) a.box('#98a298', 390, y, 88, 1);
   a.box(ink, 114, 77, 56, 95);
@@ -395,8 +396,8 @@ function bakery(a, x, y, width = 144) {
 function corridor(a, w) {
   wall(a, w, 32, '#3b5550');
   roof(a, w, 32);
-  door(a, 58, '< TANGGAPAN', 'OFFICE');
-  door(a, 212, '< PLATAPORMA', 'TRAINS');
+  door(a, 58, '< OFFICE', 'STATION OFFICE');
+  door(a, 212, '< PLATFORM', 'TRAINS');
   for (let x = 277; x < 480; x += 33) {
     a.box(ink, x, 90, 32, 82);
     a.box('#596d65', x + 1, 91, 29, 78);
@@ -417,14 +418,14 @@ function corridor(a, w) {
   a.box(trim, 640, 90, 2, 73);
   a.box(ink, 669, 88, 3, 79);
   a.box(trim, 612, 162, 63, 4);
-  door(a, 580, 'TAWIRAN / EXIT', 'STAFF LANG', '#5c6357', true);
+  door(a, 580, 'STAFF EXIT', 'KEY NEEDED', '#5c6357', true);
   a.box('#ad8157', 569, 103, 21, 23);
   a.box('#442f31', 570, 114, 20, 3);
-  a.text('TINAPAY', 567, 107, light);
+  a.text('BAKERY', 569, 107, light);
   a.box(ink, 586, 141, 10, 13);
   a.box('#cc9a59', 587, 144, 7, 8);
   a.box(ink, 590, 147, 1, 3);
-  poster(a, 515, 99, 'SUSI', '#c4b488');
+  poster(a, 515, 99, 'KEY', '#c4b488');
   wallLamp(a, 155, 46, 58);
   wallLamp(a, 393, 44, 64);
   for (const x of [113, 253, 488, 673]) beam(a, x, 36, 141);
@@ -456,9 +457,9 @@ function platformBehind(a, w, dawn) {
 function platformFront(a, w, dawn = false) {
   canopy(a, w, dawn);
   for (const x of [102, 257, 552, 876]) beam(a, x, 29, 145, 9);
-  door(a, 55, '< TAWIRAN', 'STAFF EXIT');
+  door(a, 55, '< STAFF EXIT', 'CORRIDOR');
   sign(a, 'STA. BRIGIDA', 144, 48, light, '#284a50');
-  sign(a, 'PLATAPORMA 1', 144, 61, '#adc1aa', deep);
+  sign(a, 'PLATFORM 1', 144, 61, '#adc1aa', deep);
   a.box(ink, 688, 104, 120, 64);
   a.box(dawn ? '#8c7977' : '#465a58', 690, 107, 116, 58);
   a.box(dawn ? '#9f837a' : '#575e58', 693, 109, 110, 14);
@@ -466,7 +467,7 @@ function platformFront(a, w, dawn = false) {
   a.box(brass, 682, 103, 128, 1);
   for (const x of [682, 805]) beam(a, x, 107, 70, 5);
   bench(a, 752, 154, 67);
-  sign(a, 'UMAGA / DAWN', 751, 115, light, deep);
+  sign(a, 'WAIT UNTIL DAWN', 751, 115, light, deep);
   wallLamp(a, 750, 88, 37);
   wallLamp(a, 270, 42, 29);
   floor(a, w, dawn ? '#4d555a' : pavement);
@@ -565,7 +566,7 @@ function escapeStreet(a, w) {
   floor(a, w);
   puddle(a, 324, 189, 127, true);
   puddle(a, 164, 199, 78);
-  sign(a, 'SA MAIN ROAD >', 518, 111, light);
+  sign(a, 'MAIN ROAD >', 518, 111, light);
 }
 
 function unknownInterior(a, w, clock, reduced) {
@@ -628,21 +629,99 @@ function unknownInterior(a, w, clock, reduced) {
   floor(a, w, '#3d5155', false);
 }
 
-function person(a, x, y, style, arm = 0) {
-  const shirt = style === 'baker' ? '#d3af78' : '#b9a455';
-  a.box(ink, x - 6, y - 42, 12, 6);
-  a.box('#66524e', x - 7, y - 39, 14, 5);
-  a.box('#bd8b6f', x - 5, y - 35, 10, 9);
-  a.box('#6d5048', x + 3, y - 33, 3, 7);
-  a.box(ink, x - 7, y - 26, 15, 18);
-  a.box(shirt, x - 6, y - 25, 13, 15);
-  a.box('#a27658', x - 8, y - 23, 3, 10);
-  a.box('#bd8b6f', x + 7, y - 23 + arm, 6, 3);
-  a.box(style === 'baker' ? '#e4c393' : '#e7cf7d', x - 4, y - 17, 9, 2);
-  a.box('#233640', x - 6, y - 9, 5, 9);
-  a.box('#233640', x + 2, y - 9, 5, 9);
-  a.box(ink, x - 7, y - 2, 7, 2);
-  a.box(ink, x + 2, y - 2, 7, 2);
+function person(a, x, y, style, options = {}) {
+  const {
+    facing = 1,
+    moving = false,
+    walk = 0,
+    clock = 0,
+    reduced = false,
+    reach = 0,
+    shocked = false,
+    relieved = false,
+  } = typeof options === 'number' ? { reach: options < 0 ? 1 : 0 } : options;
+  const { c } = a;
+  c.save();
+  c.translate(Math.round(x), y);
+  c.scale(facing, 1);
+  // Ground shadow
+  a.box('rgba(12,24,29,0.62)', -12, -1, 25, 3);
+  a.box('rgba(12,24,29,0.4)', -15, 0, 28, 4);
+  const step = Math.floor(walk / 9) % 8;
+  const stride = moving ? [5, 3, 0, -3, -5, -3, 0, 3][step] : 1;
+  const bob = moving ? [0, 1, 2, 1, 0, 1, 2, 1][step] : (!reduced && !shocked ? Math.round(Math.sin(clock * 2.4) * 0.5) : 0);
+  const shoulder = -39 + bob + (relieved ? 1 : 0);
+  const pants = style === 'baker' ? '#3a4a52' : '#253743';
+  const pantsShade = style === 'baker' ? '#2c3a42' : '#1d2d37';
+  // Animated legs & shoes matching player scale
+  for (const side of [-1, 1]) {
+    const foot = side * stride - (side === -1 ? 3 : 0);
+    const lift = moving && (side === -1 ? step < 4 : step >= 4) ? 2 : 0;
+    a.box(ink, side * 3 - 3, -22, 7, 12);
+    a.box(side === 1 ? pants : pantsShade, side * 3 - 2, -21, 5, 10);
+    a.box(ink, foot - 3, -14, 7, 13 - lift);
+    a.box(side === 1 ? pants : pantsShade, foot - 2, -13, 4, 10 - lift);
+    a.box(ink, foot - 4, -5 - lift, 11, 5);
+    a.box('#2a282c', foot - 3, -3 - lift, 9, 2);
+  }
+  // Back arm
+  const backArmY = shocked ? shoulder + 1 : shoulder + 9;
+  a.box(ink, -10, backArmY, 5, 12);
+  a.box(style === 'baker' ? '#c8a674' : '#35505e', -9, backArmY + 1, 3, 9);
+  a.box('#c89370', -9, backArmY + 10, 3, 3);
+  // Torso (station uniform with hi-vis vest & lanyard for worker; apron for baker)
+  a.box(ink, -8, shoulder + 3, 17, 19);
+  if (style === 'baker') {
+    a.box('#d8b885', -7, shoulder + 4, 15, 17);
+    a.box('#efe0c4', -5, shoulder + 8, 11, 13);
+    a.box('#b59062', -6, shoulder + 8, 13, 2);
+  } else {
+    a.box('#355160', -7, shoulder + 4, 15, 17);
+    // High-visibility station vest
+    a.box('#cfa04d', -6, shoulder + 6, 13, 14);
+    a.box('#f2dc96', -6, shoulder + 12, 13, 2);
+    a.box('#f2dc96', -6, shoulder + 16, 13, 2);
+    // Crisp collar & station ID badge
+    a.box('#e6e9e1', -2, shoulder + 4, 6, 2);
+    a.box('#a33f3f', 1, shoulder + 6, 1, 5);
+    a.box('#e8ece4', 0, shoulder + 10, 3, 3);
+  }
+  // Front arm (reaches forward smoothly during handoff/log, or raises in shock)
+  const reachPx = Math.round(reach * 8);
+  const armY = shocked ? shoulder + 2 : shoulder + 11 - Math.round(reach * 3);
+  const armLen = 7 + reachPx;
+  a.box(ink, 2, armY - 1, armLen, 6);
+  a.box(style === 'baker' ? '#dfb984' : '#406070', 3, armY, armLen - 2, 4);
+  a.box('#d9a47e', 2 + armLen - 2, armY + 1, 4, 3);
+  // Neck
+  a.box('#c7916d', -1, shoulder + 1, 5, 3);
+  // Head & expressive face
+  const headY = shoulder - 12 - (shocked ? 1 : 0);
+  a.box(ink, -8, headY, 16, 14);
+  a.box('#c7926e', -4, headY + 4, 11, 9);
+  a.box('#ebb387', 3, headY + 4, 4, 7);
+  // Hair & cap
+  if (style === 'baker') {
+    a.box('#ede4d3', -7, headY - 4, 14, 6);
+    a.box('#cbbfaa', -8, headY + 1, 15, 2);
+    a.box('#2b272a', -7, headY + 3, 4, 6);
+  } else {
+    // Tied-back hair bun + navy station cap with brass badge
+    a.box('#23252e', -11, headY + 4, 4, 6);
+    a.box('#23252e', -7, headY + 3, 5, 7);
+    a.box('#233845', -8, headY - 3, 15, 6);
+    a.box('#355262', -7, headY - 2, 12, 2);
+    a.box('#182832', 2, headY + 2, 8, 2);
+    a.box('#f5c382', 1, headY - 1, 3, 2);
+  }
+  // Eyes & blink + shocked mouth
+  const blink = !reduced && !shocked && (clock + 1.7) % 4.3 > 4.16;
+  a.box('#3e2e2a', 4, headY + 6, 2, blink ? 1 : 2);
+  if (!blink) a.box('#f7dfc2', 6, headY + 6, 1, 1);
+  if (shocked) {
+    a.box('#5e3832', 4, headY + 10, 2, 2);
+  }
+  c.restore();
 }
 
 function player(a, frame, x, y = platformY) {
@@ -724,7 +803,7 @@ function rescuePlatform(a, w, dawn) {
   a.box(dawn ? '#a78776' : trim, 282, 111, 100, 1);
   for (const x of [274, 387]) beam(a, x, 106, 71, 6);
   bench(a, 331, 153, 78);
-  sign(a, 'UNANG BIYAHE', 332, 116, light);
+  sign(a, 'FIRST TRAIN', 332, 116, light);
   wallLamp(a, 330, 87, 38);
   puddle(a, 334, 189, 107, true);
 }
@@ -926,9 +1005,17 @@ export function drawWorld(canvas, frame) {
   } else if (frame.sceneId === 'staff_exit') {
     lampSignal(a, 609, 76, frame.time - 0.6, frame.reduced);
   } else if (frame.sceneId === 'ending_escape') {
-    const bakerX = 379 - Math.round(Math.min(age, 1.1) * 15);
-    person(a, bakerX, platformY, 'baker', age <= 1.2 ? 1 : -4);
-    if (age > 1.2) a.box('#edbb7b', bakerX - 16, 153, 7, 4);
+    const bakerWalk = Math.min(age, 1.1);
+    const bakerX = 379 - Math.round(bakerWalk * 15);
+    person(a, bakerX, platformY, 'baker', {
+      facing: -1,
+      moving: !frame.reduced && bakerWalk < 1.1,
+      walk: bakerWalk * 95,
+      clock: frame.clock,
+      reduced: frame.reduced,
+      reach: age > 1.2 ? 0.9 : 0,
+    });
+    if (age > 1.2) a.box('#edbb7b', bakerX - 20, 146, 7, 4);
     lampSignal(a, 582, 115, frame.clock, frame.reduced);
     rain(a, camera, 6, canvas.width, 163, frame.clock, frame.reduced);
   } else if (frame.sceneId === 'ending_unknown') {
@@ -939,43 +1026,65 @@ export function drawWorld(canvas, frame) {
     context.drawImage(front, 0, 0);
     context.globalAlpha = 1;
     if (daylight > 0.28) {
-      const worker = 271 + Math.round(Math.min(age, 2.6) * 13);
+      const approach = Math.min(age, 2.2);
       const beat = frame.dialogueIndex ?? -1;
       const shocked = beat === 2;
       const relieved = beat === 3;
       const writingLog = beat === 4;
       const offeringCoffee = beat >= 5;
-      const arm = offeringCoffee ? -5 : writingLog ? -3 : shocked ? -6 : 0;
-      person(a, worker, platformY, 'worker', arm);
+      const rawHandoff = offeringCoffee ? (frame.reduced ? 1 : Math.min(1, (frame.dialogueAge ?? 0) / 0.85)) : 0;
+      const handoff = 1 - (1 - rawHandoff) ** 3;
+      const worker = 236 + Math.round(approach * 22) + Math.round(handoff * 10);
+      const walkingIn = !frame.reduced && approach < 2.2;
+      const reach = offeringCoffee ? handoff : writingLog ? 0.65 : 0;
+      person(a, worker, platformY, 'worker', {
+        facing: 1,
+        moving: walkingIn,
+        walk: approach * 105,
+        clock: frame.clock,
+        reduced: frame.reduced,
+        reach,
+        shocked,
+        relieved,
+      });
       if (shocked) {
-        a.box(ink, worker - 4, 118, 9, 15);
-        a.box('#243330', worker - 3, 119, 7, 13);
-        a.box('#f5c382', worker, 121, 2, 6);
-        a.box('#f5c382', worker, 129, 2, 2);
+        const pop = frame.reduced ? 0 : Math.round(Math.sin(Math.min(1, (frame.dialogueAge ?? 0) * 6) * Math.PI) * 3);
+        a.box(ink, worker - 4, 108 - pop, 9, 15);
+        a.box('#243330', worker - 3, 109 - pop, 7, 13);
+        a.box('#f5c382', worker, 111 - pop, 2, 6);
+        a.box('#f5c382', worker, 119 - pop, 2, 2);
       } else if (relieved && !frame.reduced) {
-        const drift = Math.round((frame.clock * 8) % 6);
-        a.box('rgba(245, 224, 192, 0.55)', worker + 8 + drift, 138 - Math.round(drift / 2), 4, 2);
-        a.box('rgba(245, 224, 192, 0.35)', worker + 12 + drift, 136 - Math.round(drift / 2), 3, 2);
+        const drift = Math.round((frame.clock * 8) % 7);
+        a.box('rgba(245, 224, 192, 0.58)', worker + 9 + drift, 132 - Math.round(drift / 2), 4, 2);
+        a.box('rgba(245, 224, 192, 0.36)', worker + 14 + drift, 130 - Math.round(drift / 2), 3, 2);
       } else if (writingLog) {
-        a.box('#493e32', worker + 10, 148, 10, 10);
-        a.box('#f1d2a4', worker + 12, 149, 7, 7);
-        a.box('#a38a60', worker + 13, 152, 5, 1);
-        a.box('#a38a60', worker + 13, 154, 4, 1);
+        a.box('#493e32', worker + 13, 141, 10, 10);
+        a.box('#f1d2a4', worker + 15, 142, 7, 7);
+        a.box('#a38a60', worker + 16, 145, 5, 1);
+        a.box('#a38a60', worker + 16, 147, 4, 1);
       } else if (offeringCoffee) {
-        const cupX = worker + 12;
-        const cupY = 148;
+        const cupX = worker + 10 + Math.round(handoff * 11);
+        const cupY = 143 - Math.round(handoff * 3);
+        glow(a, cupX + 3, cupY + 4, 18, '255,205,135');
         a.box(ink, cupX - 1, cupY - 1, 9, 11);
-        a.box('#ebe0cf', cupX, cupY, 7, 9);
+        a.box('#efe5d6', cupX, cupY, 7, 9);
         a.box('#9b6440', cupX, cupY + 3, 7, 3);
         a.box('#d8c7af', cupX - 1, cupY, 9, 2);
         if (!frame.reduced) {
           const wisp = Math.floor(frame.clock * 4) % 3;
-          a.box('rgba(255, 240, 214, 0.65)', cupX + 2 + (wisp === 1 ? 1 : 0), cupY - 4 - wisp, 1, 3);
-          a.box('rgba(255, 240, 214, 0.5)', cupX + 5 - (wisp === 2 ? 1 : 0), cupY - 6 - ((wisp + 1) % 3), 1, 3);
+          a.box('rgba(255, 240, 214, 0.7)', cupX + 2 + (wisp === 1 ? 1 : 0), cupY - 4 - wisp, 1, 3);
+          a.box('rgba(255, 240, 214, 0.52)', cupX + 5 - (wisp === 2 ? 1 : 0), cupY - 6 - ((wisp + 1) % 3), 1, 3);
         }
       }
     }
   }
-  player(a, frame, frame.x);
+  const playerFrame = frame.sceneId === 'ending_rescue' && (frame.dialogueIndex ?? -1) >= 0
+    ? {
+        ...frame,
+        facing: -1,
+        pose: (frame.dialogueIndex ?? -1) >= 5 ? 'interact' : 'idle',
+      }
+    : frame;
+  player(a, playerFrame, frame.x);
   context.restore();
 }
