@@ -6,8 +6,8 @@ export const story = {
     arrival: {
       title: '12:13 AM',
       paragraphs: [
-        'Your last clear memory is waking on a wooden bench. Now the station clock reads 12:13 AM, and the main entrance is chained shut. Beyond its glass, the street lamps shine on an empty road.',
-        'A train hums somewhere in the dark. The loudspeaker crackles: “Passengers are advised not to board the approaching service.” Light spills from the station office. A sign beside it points toward a staff exit.'
+        'The clock at Sta. Brigida Station still reads 12:13 AM. Before dozing off on the bench, you started a text to Ma: “Pauwi na po.” The message is unsent, the grille is chained, and the Manila street beyond it has gone quiet.',
+        'The rail begins to hum. “Huwag sumakay,” the loudspeaker crackles. “Do not board the approaching train.” The station office is lit. Beside it, a sign points to a staff exit.'
       ],
       ending: null,
       choices: [
@@ -19,8 +19,8 @@ export const story = {
     office: {
       title: 'The Night Office',
       paragraphs: [
-        'The office smells of paper and cold tea. A drawer bears a brass label: STAFF KEY. Beside it, a hand-drawn plan shows the staff door opening onto the public road. The radio offers only a soft hiss.',
-        'A note under the desk lamp reads: “Morning crew arrives at first light. If the unlisted train calls, stay on the platform.” The platform is visible through a wired-glass window; its lamps are still burning.'
+        'A dusty PNR poster hangs above the night log. One entry reads, “12:13. Display: SA DULO. Heard my own mother calling from the second car.” A note underneath says to wait under the platform lamp until the morning crew arrives.',
+        'The desk drawer is marked STAFF KEY. A sketch taped to the desk shows the staff door opening onto the lane by the crossing, past the station grille.'
       ],
       ending: null,
       choices: [
@@ -32,8 +32,8 @@ export const story = {
     platform: {
       title: 'An Unlisted Service',
       paragraphs: [
-        'A silver train stands beside the platform without a destination on its display. No driver appears behind the front window. An open carriage door gives onto warm light, but the windows reflect no one at all.',
-        'The announcement repeats its warning against boarding. Farther down, a shelter holds a bench beneath a working lamp. A posted timetable confirms that the first morning staff arrive at dawn. The staff-exit signs point back toward the office.'
+        'A silver commuter train sits beside the yellow line. Its destination display reads SA DULO, “to the end.” You look for its reflection in the rainwater between the rails. You see only the station roof.',
+        'The boarding warning repeats. Farther down, a working lamp lights the shelter bench and a notice about the crew reporting at dawn. The staff-exit arrows point back toward the office.'
       ],
       ending: null,
       choices: [
@@ -45,8 +45,8 @@ export const story = {
     staff_exit: {
       title: 'The Staff Door',
       paragraphs: [
-        'At the end of a short corridor, a steel door carries a STAFF ONLY sign. Its lock has a small brass surround. Through a narrow window you can see the public road and the steady amber glow of a crossing signal.',
-        'A notice says the staff key is kept in the office drawer. The corridor remains open behind you, leading back to the office and the lit platform.'
+        'The staff door is steel with a brass lock. Through its narrow window, a crossing signal blinks over the lane. You can make out the pan de sal bakery across it, the one beside the tricycle stand.',
+        'A note taped at eye level directs staff to the key drawer in the office. That way is still open, and the light from the platform reaches the other end of the corridor.'
       ],
       ending: null,
       choices: [
@@ -58,8 +58,8 @@ export const story = {
     carriage: {
       title: 'At the Threshold',
       paragraphs: [
-        'You stand on the platform beside the open door. Inside, every seat is empty. A route map above the aisle lists places you have never heard of, ending with a blank white square. Somewhere beyond the carriage, a bell rings once.',
-        'The warning is still audible behind you. Nothing blocks your return to the shelter. If you step aboard, this unlisted train may carry you somewhere no timetable can explain.'
+        'From the platform you can see blue plastic seats and empty hand straps. The display still reads SA DULO. Then Ma’s voice comes from the carriage speaker, reading your unsent text aloud. She clears her throat just as she does before calling you in out of the rain.',
+        'Behind you, the station speaker repeats its warning. The shelter lamp is still on. You can step back now, or board and find out where this train thinks home is.'
       ],
       ending: null,
       choices: [
@@ -70,8 +70,8 @@ export const story = {
     ending_escape: {
       title: 'The Road Home',
       paragraphs: [
-        'The staff key turns with an ordinary, reassuring click. You push the door open and step onto the road. Cold air carries the smell of wet pavement. Behind you, the station loudspeaker falls silent.',
-        'At the crossing, you look back. The silver train has gone, though you never heard it leave. You keep walking toward the first light in a bakery window. Whatever happened inside the station, the way home belongs to you again.'
+        'The staff key turns. Out on the lane, you hear water dripping from a tricycle’s vinyl roof. A baker slides a tray of pan de sal into the lit window. Your phone catches a signal and the message finally goes through.',
+        'Ma replies, “Dahan-dahan lang. Take your time.” Behind the crossing gate, the tracks are empty. You tuck the phone away and keep walking.'
       ],
       ending: 'escape',
       choices: []
@@ -79,8 +79,8 @@ export const story = {
     ending_unknown: {
       title: 'Beyond the Timetable',
       paragraphs: [
-        'You step aboard. The doors close gently, and the platform slides away without a sound. For a moment, your reflection appears in the window. Behind it, the station clock still reads 12:13.',
-        'Then the glass brightens with a landscape of pale fields beneath unfamiliar stars. The blank square on the route map fills with a name you almost remember. You take a seat as the train carries you toward it, beyond every journey you had planned.'
+        'The doors shut. Sta. Brigida slips past the window, then slips past again with the clock still at 12:13. The display over the aisle changes from SA DULO to UUWI KA NA. You’re going home.',
+        'Outside, you see the old green gate of your childhood house. That gate was torn down years ago. Someone on the other side knocks three times, the way Ma always did when her hands were full. The train begins to slow.'
       ],
       ending: 'unknown',
       choices: []
@@ -88,8 +88,8 @@ export const story = {
     ending_rescue: {
       title: 'The First Shift',
       paragraphs: [
-        'You settle beneath the shelter lamp and let the night pass. At some point the silver train slips away. You watch the empty track until the sky begins to pale and the station windows turn gold.',
-        'A worker in a bright jacket unlocks the entrance and calls to you. She brings warm tea from the office and helps you arrange a ride home. When you mention the unlisted service, she checks the timetable twice. For now, daylight and another human voice are answer enough.'
+        'You stay under the shelter lamp until daylight reaches the rails. A woman in a reflective vest unlocks the grille and says, “Buti naghintay ka. Good thing you waited.” She hands you a cup of salabat and lets you use her phone to call Ma.',
+        'When you tell her about SA DULO, she opens the night log to a clean line and asks what time you saw it. Before you can answer, she writes 12:13.'
       ],
       ending: 'rescue',
       choices: []

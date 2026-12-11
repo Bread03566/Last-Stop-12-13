@@ -2,6 +2,8 @@
 
 **Spoilers: all branches and endings are described below.**
 
+Sta. Brigida is a fictional Manila station inspired by PNR commuter rail. The unsent text home and the unlisted train’s SA DULO display recur across the branches. The office log gives optional context to the train’s imitation of a familiar voice.
+
 Exactly eight scenes form five decision scenes and three endings. Inventory contains only `staff_key` (Staff key). There are no timers or visit flags. The train remains available until an ending is chosen; waiting until dawn is an explicit choice that advances the story to its conclusion.
 
 | Scene | Choice ID | Destination | Effect or requirement |
@@ -43,4 +45,6 @@ Alternatively, `return_platform` leads to the shelter and the rescue route, or t
 
 ## Clues before consequences
 
-The arrival loudspeaker warns against boarding. Office notes and the platform timetable establish that morning workers will arrive. The office plan and exit window establish the staff door as a route to the public road. Inspecting the carriage does not commit the player: its prose reiterates the warning, leaves a way back, and makes the unknown destination clear before the boarding choice.
+The arrival loudspeaker warns against boarding. The office log and platform notice establish when the morning workers arrive. The office sketch and exit window show the staff door opening onto the lane by the crossing. Inspecting the carriage lets the player hear a familiar voice on the unlisted train while the shelter lamp shows the way back.
+
+The escape ending delivers the unsent text and takes the player back into the city. The boarding ending takes the train’s promise of home to a house the player can only remember. The rescue ending lets the player call Ma from the station and adds another entry to the night log.
