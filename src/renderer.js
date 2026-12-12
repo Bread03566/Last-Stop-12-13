@@ -1,4 +1,5 @@
 import { drawFigure, drawSpirit } from './character.js';
+import { drawAtmosphere } from './atmosphere.js';
 
 const ink = '#111e28';
 const deep = '#182e38';
@@ -870,7 +871,8 @@ function unknownAuraAndSpirit(a, camera, viewWidth, frame) {
   }
   // Luring spirit silhouette hovering down the empty aisle (beats 1 & 2)
   if (beat >= 1) {
-    const drift = reduced ? 0 : Math.round(Math.sin(frame.clock * 2.2) * 4);
+    const heldTime = Math.floor(frame.clock * 10) / 10;
+    const drift = reduced ? 0 : Math.round(Math.sin(heldTime * 2.2) * 4);
     const closer = beat >= 2 ? (reduced ? 18 : Math.round(Math.min(1, (frame.dialogueAge ?? 0) / 1.4) * 20)) : 0;
     const sx = Math.round(frame.x + 84 - closer);
     const sy = 152 + drift;
@@ -878,7 +880,7 @@ function unknownAuraAndSpirit(a, camera, viewWidth, frame) {
     glow(a, sx, sy - 24, 44, '142,216,204');
     c.save();
     c.globalAlpha = pulse;
-    drawSpirit(c, sx, sy, reduced ? 0 : Math.sin(frame.clock * 1.8) * 2);
+    drawSpirit(c, sx, sy, reduced ? 0 : Math.round(Math.sin(heldTime * 1.8) * 2));
     // Whisper waves reaching toward the player on beat 2
     if (beat >= 2 && !reduced) {
       for (let wIdx = 0; wIdx < 3; wIdx++) {
@@ -1012,6 +1014,11 @@ function getLayers(canvas, frame) {
         }),
         layer(a => platformFront(a, w)),
       ];
+      // Defocus only the distant skyline. Generate this plate once per scene.
+      layers.push(layer(a => {
+        a.c.filter = 'blur(1.4px)';
+        a.c.drawImage(layers[0], 0, 0);
+      }));
       break;
     case 'ending_escape':
       layers = [layer(a => escapeStreet(a, w))];
@@ -1153,7 +1160,7 @@ export function drawWorld(canvas, frame) {
     return;
   }
   const camera = Math.round(frame.camera);
-  const [back, front] = getLayers(canvas, frame);
+  const [back, front, distantFocus] = getLayers(canvas, frame);
   const platform = frame.sceneId === 'platform' || frame.sceneId === 'carriage';
   const offset = platform && !frame.reduced ? Math.floor(camera * 0.23) : 0;
   const age = frame.reduced ? 6 : frame.time;
@@ -1161,7 +1168,11 @@ export function drawWorld(canvas, frame) {
   context.translate(-camera, 0);
   if (back) context.drawImage(back, offset, 0);
   if (platform) {
-    if (offset > 0) context.drawImage(back, offset - frame.width, 0);
+    if (distantFocus && !frame.reduced) {
+      context.globalAlpha = .72 * (1 - Math.exp(-age / 3));
+      context.drawImage(distantFocus, offset, 0);
+      context.globalAlpha = 1;
+    }
     a.box(ink, 0, 145, frame.width, 31);
     for (let x = 0; x < frame.width; x += 18) a.box('#3b5059', x, 151, 7, 14);
     a.box(trim, 0, 153, frame.width, 1);
@@ -1304,4 +1315,39 @@ export function drawWorld(canvas, frame) {
     : frame;
   player(a, playerFrame, frame.x);
   context.restore();
+}
+
+// Composite a native-pixel scene onto a denser screen grid. Camera travel can
+// move by half a source pixel while held sprite cels retain their hard edges.
+export function createSceneCamera(canvas) {
+  const plate = canvas.ownerDocument.createElement('canvas');
+  plate.height = 220;
+  const context = canvas.getContext('2d');
+  let origin = 0;
+  let zoom = 1;
+  let left = 0;
+  return {
+    draw(frame, width) {
+      if (plate.width !== width) plate.width = width;
+      if (canvas.width !== width * 2) canvas.width = width * 2;
+      if (canvas.height !== plate.height * 2) canvas.height = plate.height * 2;
+      drawWorld(plate, frame);
+      drawAtmosphere(plate.getContext('2d'), frame, width, plate.height);
+
+      const t = frame.time;
+      const settle = frame.reduced ? 0 : 1 - Math.exp(-t / 3.8);
+      zoom = frame.reduced ? 1 : 1.012 + .035 * settle;
+      origin = Math.round(frame.camera ?? 0);
+      const fraction = frame.reduced ? 0 : (frame.camera ?? 0) - origin;
+      const focalX = Math.max(width * .25, Math.min(width * .75, (frame.x ?? width / 2) - origin));
+      left = focalX * (1 - zoom) - fraction * zoom + settle * Math.sin(t * .42) * 1.4;
+      const top = 138 * (1 - zoom) + settle * Math.sin(t * .31) * .75;
+      context.imageSmoothingEnabled = false;
+      context.globalCompositeOperation = 'copy';
+      context.drawImage(plate, left * 2, top * 2, width * zoom * 2, plate.height * zoom * 2);
+    },
+    screenPercent(worldX) {
+      return ((worldX - origin) * zoom + left) * 100 / plate.width;
+    },
+  };
 }

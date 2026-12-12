@@ -46,13 +46,38 @@ for (const [role, rows] of Object.entries(profilePixels)) {
   })));
 }
 
-function shape(c, color, points) {
+// Sample the polygon at pixel centers. Canvas path antialiasing would leave
+// translucent edge pixels on the coat, boots and sleeves at each new angle.
+function pixelShape(c, color, points) {
+  const m = c.getTransform();
+  const vertices = [];
+  let top = Infinity, bottom = -Infinity;
+  for (let i = 0; i < points.length; i += 2) {
+    const x = points[i], y = points[i + 1];
+    const px = m.a * x + m.c * y + m.e;
+    const py = m.b * x + m.d * y + m.f;
+    vertices.push([px, py]);
+    top = Math.min(top, py);
+    bottom = Math.max(bottom, py);
+  }
+  c.save();
+  c.resetTransform();
   c.fillStyle = color;
-  c.beginPath();
-  c.moveTo(points[0], points[1]);
-  for (let i = 2; i < points.length; i += 2) c.lineTo(points[i], points[i + 1]);
-  c.closePath();
-  c.fill();
+  const cuts = [];
+  for (let row = Math.ceil(top - .5); row < bottom - .5; row++) {
+    const y = row + .5;
+    cuts.length = 0;
+    for (let i = 0, j = vertices.length - 1; i < vertices.length; j = i++) {
+      const [x1, y1] = vertices[j], [x2, y2] = vertices[i];
+      if ((y1 > y) !== (y2 > y)) cuts.push(x1 + (x2 - x1) * (y - y1) / (y2 - y1));
+    }
+    cuts.sort((a, b) => a - b);
+    for (let i = 0; i < cuts.length; i += 2) {
+      const left = Math.ceil(cuts[i] - .5);
+      c.fillRect(left, row, Math.ceil(cuts[i + 1] - .5) - left, 1);
+    }
+  }
+  c.restore();
 }
 
 // A tapered limb segment keeps the sleeve and trouser contours joined as joints flex.
@@ -60,7 +85,7 @@ function segment(c, color, x, y, endX, endY, width, endWidth) {
   const length = Math.hypot(endX - x, endY - y) || 1;
   const nx = (y - endY) / length;
   const ny = (endX - x) / length;
-  shape(c, color, [x + nx*width,y + ny*width, endX + nx*endWidth,endY + ny*endWidth,
+  pixelShape(c, color, [x + nx*width,y + ny*width, endX + nx*endWidth,endY + ny*endWidth,
     endX - nx*endWidth,endY - ny*endWidth, x - nx*width,y - ny*width]);
 }
 
@@ -84,12 +109,12 @@ function leg(c, hip, foot, ankle, near, colors, roll) {
   c.save();
   c.translate(foot, ankle);
   c.rotate(roll);
-  shape(c, ink, [-2,-1,2,-1,3,0,6,1,6,3,-3,3]);
-  shape(c, near ? '#be9e81' : '#82786e', [-3,2,6,1,6,3,-3,3]);
+  pixelShape(c, ink, [-2,-1,2,-1,3,0,6,1,6,3,-3,3]);
+  pixelShape(c, near ? '#be9e81' : '#82786e', [-3,2,6,1,6,3,-3,3]);
   c.restore();
 }
 
-export function drawFigure(a, x, y, style, frame = {}) {
+function paintFigure(a, x, y, style, frame, tick) {
   const { c } = a;
   const colors = palettes[style];
   const traveler = style === 'traveler';
@@ -97,15 +122,21 @@ export function drawFigure(a, x, y, style, frame = {}) {
   const collapse = fallen ? Math.min(1, Math.max(0, frame.collapse ?? 1)) : 0;
   const distance = frame.walk || 0;
   const phase = distance * Math.PI / STEP_LENGTH;
-  const time = frame.clock || 0;
   const seated = fallen ? collapse : frame.pose === 'seated' ? 1 : frame.pose === 'rise' && !frame.reduced
     ? 1 - Math.min(1, (frame.poseAge || 0) / .42) : 0;
   const gait = fallen ? 0 : (1 - seated) * (frame.gaitWeight ?? Number(Boolean(frame.moving)));
   const sway = Math.cos(phase) * gait;
   const stepDip = frame.reduced ? 0 : gait * (1.1 + 1.2 * Math.cos(2 * phase - .7));
   const hip = -28 + seated * (fallen ? 10 : 12) + stepDip;
-  const breath = frame.reduced || fallen ? 0 : Math.sin(time * 1.9) * .38;
-  const lean = seated * 3 + gait;
+  // Long holds leave room to read a glance before the fingers settle.
+  // Offset the actors so two people in a scene breathe independently.
+  const beat = tick + (style === 'worker' ? 29 : style === 'baker' ? 53 : 0);
+  const idle = !frame.reduced && !fallen && !gait && !frame.helmet;
+  const breath = idle && beat % 46 >= 16 && beat % 46 < 31 ? -1 : 0;
+  const weightShift = idle && beat % 107 >= 49 && beat % 107 < 77 ? 1 : 0;
+  const glance = idle && beat % 107 >= 45 && beat % 107 < 61 ? 1 : 0;
+  const fingers = idle && beat % 83 >= 57 && beat % 83 < 65 ? 1 : 0;
+  const lean = seated * 3 + gait + weightShift;
   const shoulder = hip - 15 + breath + (frame.relieved ? 1 : 0);
   const reach = frame.reach || (frame.pose === 'interact' ? 1 : 0);
   c.save();
@@ -143,82 +174,128 @@ export function drawFigure(a, x, y, style, frame = {}) {
   a.box('#c48e70', 5 + sway * 5, 14, 3, 4);
   if (traveler) {
     // Slouchy canvas rucksack, rolled opening and its small brass clasp.
-    shape(c, '#443440', [-5,2,-9,3,-12,8,-13,17,-10,21,-4,20,-2,10]);
-    shape(c, '#aa734f', [-8,4,-10,6,-11,15,-8,18,-4,17,-3,8]);
-    shape(c, '#d9a36e', [-10,4,-6,3,-3,5,-4,8,-10,8,-12,6]);
+    pixelShape(c, '#443440', [-5,2,-9,3,-12,8,-13,17,-10,21,-4,20,-2,10]);
+    pixelShape(c, '#aa734f', [-8,4,-10,6,-11,15,-8,18,-4,17,-3,8]);
+    pixelShape(c, '#d9a36e', [-10,4,-6,3,-3,5,-4,8,-10,8,-12,6]);
     a.box('#e6be78', -8, 8, 2, 3);
   }
-  shape(c, colors.seam, [-4,-1,1,-2,5,1,6,7,4,12,5,17,-6,17,-7,14,-5,6]);
-  shape(c, colors.coat, [-4,0,1,-1,4,1,5,7,3,12,4,15,-5,16,-4,8]);
-  shape(c, colors.lit, [-4,1,0,-1,4,1,4,3,1,2,-3,3]);
+  pixelShape(c, colors.seam, [-4,-1,1,-2,5,1,6,7,4,12,5,17,-6,17,-7,14,-5,6]);
+  pixelShape(c, colors.coat, [-4,0,1,-1,4,1,5,7,3,12,4,15,-5,16,-4,8]);
+  pixelShape(c, colors.lit, [-4,1,0,-1,4,1,4,3,1,2,-3,3]);
   if (traveler) {
     // Open sea-green jacket over an ecru tee, with a persimmon neckerchief.
-    shape(c, '#f5deac', [2,1,5,2,6,8,5,17,1,17,3,9]);
-    shape(c, '#538e89', [-5,1,1,0,3,4,1,8,2,18,-6,19,-8,17]);
-    shape(c, '#86c2ae', [0,1,3,2,2,6,-1,9,0,5,-2,4]);
-    shape(c, '#bd5844', [-5,-1,1,-2,5,0,4,3,-2,2,-8,7,-6,2]);
-    shape(c, '#ffad79', [-4,-1,1,-2,4,-1,2,1,-3,1]);
+    pixelShape(c, '#f5deac', [2,1,5,2,6,8,5,17,1,17,3,9]);
+    pixelShape(c, '#538e89', [-5,1,1,0,3,4,1,8,2,18,-6,19,-8,17]);
+    pixelShape(c, '#86c2ae', [0,1,3,2,2,6,-1,9,0,5,-2,4]);
+    pixelShape(c, '#bd5844', [-5,-1,1,-2,5,0,4,3,-2,2,-8,7,-6,2]);
+    pixelShape(c, '#ffad79', [-4,-1,1,-2,4,-1,2,1,-3,1]);
   } else if (style === 'baker') {
-    shape(c, '#a95048', [-3,0,0,0,2,4,5,4,6,11,8,22,5,24,-6,23,-6,10,-2,8]);
-    shape(c, '#e89e73', [-6,10,6,10,6,12,-6,12]);
-    shape(c, '#793e42', [0,15,6,14,6,18,3,20,0,18]);
-    shape(c, '#dabf9b', [-7,10,-4,11,-5,12,-8,16,-8,13,-11,14]);
+    pixelShape(c, '#a95048', [-3,0,0,0,2,4,5,4,6,11,8,22,5,24,-6,23,-6,10,-2,8]);
+    pixelShape(c, '#e89e73', [-6,10,6,10,6,12,-6,12]);
+    pixelShape(c, '#793e42', [0,15,6,14,6,18,3,20,0,18]);
+    pixelShape(c, '#dabf9b', [-7,10,-4,11,-5,12,-8,16,-8,13,-11,14]);
   } else if (style === 'worker') {
     // Two panels of a station marshal's vest over a blue work shirt.
-    shape(c, '#d59a4a', [-5,-1,-2,-1,0,7,-1,15,-7,16,-6,7]);
-    shape(c, '#edbf64', [3,0,5,2,6,8,5,16,2,16,4,7]);
+    pixelShape(c, '#d59a4a', [-5,-1,-2,-1,0,7,-1,15,-7,16,-6,7]);
+    pixelShape(c, '#edbf64', [3,0,5,2,6,8,5,16,2,16,4,7]);
     a.box('#f7e4ad', -6, 9, 5, 2);
     a.box('#cedcec', 2, 5, 3, 3);
     a.box('#29313c', -6, 16, 11, 2);
   } else {
-    shape(c, '#ffe5a7', [-5,1,0,0,5,3,5,6,0,3,-5,5]);
+    pixelShape(c, '#ffe5a7', [-5,1,0,0,5,3,5,6,0,3,-5,5]);
   }
   const elbowX = -4 - sway * 4 + reach * 6 + collapse * 6;
   const armUp = fallen ? 0 : Math.max(reach, seated * .65, frame.shocked ? 1 : 0);
-  const handX = -1 - sway * 7 + armUp * 12 + collapse * 10;
-  const handY = 17 - armUp * (frame.shocked ? 18 : 10) - collapse * 2;
+  const handX = -1 - sway * 7 + armUp * 12 + collapse * 10 - fingers;
+  const handY = 17 - armUp * (frame.shocked ? 18 : 10) - collapse * 2 - fingers;
   segment(c, colors.coat, -3, 2, elbowX, 10, 3, 2.2);
   segment(c, colors.lit, -4, 2, elbowX - 1, 9, 1, .55);
   segment(c, style === 'baker' ? colors.skin : colors.seam, elbowX, 10, handX, handY, 2.3, 1.6);
   segment(c, colors.skin, handX, handY, handX + 1, handY + 2.5, 1.6, 1.1);
+  if (fingers) a.box(colors.skin, handX + 2, handY, 1, 2);
   if (frame.pose === 'interact' && frame.sceneId === 'arrival') {
     a.box(ink, handX + 1, handY - 4, 4, 7);
     a.box('#addaCF', handX + 2, handY - 3, 2, 4);
   }
-  c.translate(seated * 1.7 - (frame.pose === 'turn' ? 1 : 0), seated * 1.6);
+  c.translate(seated * 1.7 - (frame.pose === 'turn' ? 1 : 0) + glance, seated * 1.6);
   c.rotate(seated * .17 + collapse * .38 - (frame.shocked ? .11 : 0));
-  shape(c, colors.skin, [-2,-5,2,-5,2,-1,0,1,-3,0]);
+  pixelShape(c, colors.skin, [-2,-5,2,-5,2,-1,0,1,-3,0]);
   for (const run of profiles[style] ?? profiles.traveler) {
     a.box(run.color, run.x, run.y, run.width, 1);
   }
-  if (collapse >= .5 || (!fallen && !frame.reduced && time % 4.3 > 4.16)) {
-    a.box(colors.skin, 3, -9, 3, 2);
-    a.box('#976358', 3, -8, 2, 1);
+  if (collapse >= .5 || (!fallen && !frame.reduced && beat % 43 === 41)) {
+    const eyeY = traveler ? -9 : -10;
+    const eyeX = style === 'baker' ? 3 : 4;
+    a.box(colors.skin, eyeX, eyeY, 2, 1);
+    a.box('#976358', eyeX, eyeY + 1, 2, 1);
   }
   if (frame.helmet) {
-    shape(c, '#21424e', [-7,-7,-7,-13,-4,-17,2,-18,6,-16,8,-11,7,-5,3,-3,-1,-6,-4,-4]);
-    shape(c, '#4b9da4', [-6,-11,-4,-15,1,-17,6,-14,7,-12,0,-12,-4,-8]);
-    shape(c, '#a2d9c7', [0,-11,7,-11,7,-8,4,-7,0,-8]);
+    pixelShape(c, '#21424e', [-7,-7,-7,-13,-4,-17,2,-18,6,-16,8,-11,7,-5,3,-3,-1,-6,-4,-4]);
+    pixelShape(c, '#4b9da4', [-6,-11,-4,-15,1,-17,6,-14,7,-12,0,-12,-4,-8]);
+    pixelShape(c, '#a2d9c7', [0,-11,7,-11,7,-8,4,-7,0,-8]);
   } else if (style === 'worker') {
-    shape(c, '#2b384c', [-7,-11,-8,-14,-5,-17,2,-18,6,-16,6,-13,10,-12,7,-10,2,-11,-4,-10]);
-    shape(c, '#5c7293', [-7,-14,-5,-16,2,-17,5,-16,5,-14,-4,-13]);
+    pixelShape(c, '#2b384c', [-7,-11,-8,-14,-5,-17,2,-18,6,-16,6,-13,10,-12,7,-10,2,-11,-4,-10]);
+    pixelShape(c, '#5c7293', [-7,-14,-5,-16,2,-17,5,-16,5,-14,-4,-13]);
     a.box('#e9bb71', 2, -15, 2, 2);
   } else if (style === 'baker') {
-    shape(c, '#c0ad9a', [-7,-9,-8,-13,-7,-16,-4,-18,0,-17,4,-18,7,-16,7,-13,4,-10,-2,-10]);
-    shape(c, '#fff0c9', [-7,-14,-6,-16,-3,-17,-1,-16,3,-17,6,-16,6,-14,2,-13,-5,-12]);
+    pixelShape(c, '#c0ad9a', [-7,-9,-8,-13,-7,-16,-4,-18,0,-17,4,-18,7,-16,7,-13,4,-10,-2,-10]);
+    pixelShape(c, '#fff0c9', [-7,-14,-6,-16,-3,-17,-1,-16,3,-17,6,-16,6,-14,2,-13,-5,-12]);
     a.box('#dfcda7', -6, -12, 10, 2);
   }
   c.restore();
 }
 
+const figureSheets = new WeakMap();
+
+function createCel(canvas) {
+  const sheet = canvas.ownerDocument.createElement('canvas');
+  sheet.width = 80;
+  sheet.height = 80;
+  const c = sheet.getContext('2d');
+  return {
+    sheet, c,
+    box(color, x, y, w, h) {
+      pixelShape(c, color, [x,y, x+w,y, x+w,y+h, x,y+h]);
+    },
+  };
+}
+
+export function drawFigure(a, x, y, style, frame = {}) {
+  const canvas = a.c.canvas;
+  let actors = figureSheets.get(canvas);
+  if (!actors) {
+    actors = new Map();
+    figureSheets.set(canvas, actors);
+  }
+  let cel = actors.get(style);
+  if (!cel) {
+    cel = createCel(canvas);
+    actors.set(style, cel);
+  }
+
+  const still = frame.reduced && !frame.moving && !frame.gaitWeight;
+  const tick = still ? 0 : Math.floor((frame.clock || 0) * 10);
+  // Story beats, turns and input can select a new cel immediately. Within a
+  // beat, all joints share one exposure while the world continues to move.
+  const key = [tick, frame.sceneId, frame.pose, frame.facing, frame.moving,
+    frame.reduced, frame.helmet, frame.shocked, frame.relieved, Boolean(frame.reach)].join('|');
+  if (cel.key !== key) {
+    cel.c.clearRect(0, 0, 80, 80);
+    paintFigure(cel, 40, 70, style, frame, tick);
+    cel.key = key;
+  }
+  a.c.imageSmoothingEnabled = false;
+  a.c.drawImage(cel.sheet, Math.round(x) - 40, Math.round(y) - 70);
+}
+
 export function drawSpirit(c, x, y, hem) {
   c.save();
   c.translate(x, y);
-  shape(c, '#a4ccc6', [-4,-36,-5,-41,-3,-46,1,-48,5,-45,5,-40,3,-36,6,-31,9,-19,11+hem,1,6,0,4,6,-1,2,-5,10,-5,-1,-10,3,-7,-18,-8,-25,-14,-18,-15,-21,-10,-31]);
-  shape(c, '#e4f1dd', [-4,-41,-3,-45,1,-46,3,-44,0,-42,-2,-36,-4,-37]);
-  shape(c, '#527b7e', [0,-38,4,-43,3,-37,1,-34,-3,-33]);
-  shape(c, '#77aca7', [2,-32,5,-29,9+hem,-1,4,-5,2,-17,-1,-4]);
-  shape(c, '#d6e8d8', [-6,-30,-9,-22,-14,-18,-12,-22]);
-  shape(c, '#537e80', [-4,-25,-3,-15,-5,4,-5,-5,-8,0]);
+  pixelShape(c, '#a4ccc6', [-4,-36,-5,-41,-3,-46,1,-48,5,-45,5,-40,3,-36,6,-31,9,-19,11+hem,1,6,0,4,6,-1,2,-5,10,-5,-1,-10,3,-7,-18,-8,-25,-14,-18,-15,-21,-10,-31]);
+  pixelShape(c, '#e4f1dd', [-4,-41,-3,-45,1,-46,3,-44,0,-42,-2,-36,-4,-37]);
+  pixelShape(c, '#527b7e', [0,-38,4,-43,3,-37,1,-34,-3,-33]);
+  pixelShape(c, '#77aca7', [2,-32,5,-29,9+hem,-1,4,-5,2,-17,-1,-4]);
+  pixelShape(c, '#d6e8d8', [-6,-30,-9,-22,-14,-18,-12,-22]);
+  pixelShape(c, '#537e80', [-4,-25,-3,-15,-5,4,-5,-5,-8,0]);
   c.restore();
 }

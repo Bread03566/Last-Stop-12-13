@@ -2,11 +2,12 @@
 import { createInitialState, applyChoice, getViewModel } from './engine.js';
 import { createInterface } from './ui.js';
 import { spaces } from './locations.js';
-import { drawWorld } from './renderer.js';
+import { createSceneCamera, drawWorld } from './renderer.js';
 import { createAudio } from './audio.js';
 import { STEP_LENGTH } from './character.js';
 
 const ui = createInterface(document.getElementById('app'));
+const sceneCamera = createSceneCamera(ui.canvas);
 const audio = createAudio();
 const motion = matchMedia('(prefers-reduced-motion: reduce)');
 const keys = new Set();
@@ -739,7 +740,7 @@ function updatePrompt() {
       distance = gap;
     }
   }
-  ui.showPrompt(nearby, nearby && labelFor(nearby), nearby && (nearby.x - camera) * 100 / ui.canvas.width);
+  ui.showPrompt(nearby, nearby && labelFor(nearby), nearby && sceneCamera.screenPercent(nearby.x));
 }
 
 function frame(now) {
@@ -754,14 +755,13 @@ function frame(now) {
   updateTypewriter(dt);
   updateLockChallenge(dt);
   if (introActive) {
-    if (ui.canvas.width !== 512) ui.canvas.width = 512;
-    drawWorld(ui.canvas, {
+    sceneCamera.draw({
       sceneId: 'intro',
       introPage: dialogue?.index ?? 0,
       time: clock - introBeatStart,
       clock,
       reduced: motion.matches,
-    });
+    }, 512);
     requestAnimationFrame(frame);
     return;
   }
@@ -771,8 +771,7 @@ function frame(now) {
   camera = motion.matches ? target : camera + (target - camera) * (1 - Math.exp(-16 * dt));
   if (Math.abs(camera - target) < 0.5) camera = target;
   const visible = Math.min(viewport, space.width);
-  if (ui.canvas.width !== visible) ui.canvas.width = visible;
-  drawWorld(ui.canvas, {
+  sceneCamera.draw({
     sceneId: state.sceneId, width: space.width, x: player.x, camera, facing: player.facing,
     walk: player.walk, moving: player.moving, gaitWeight: player.gaitWeight,
     pose: player.pose, poseAge: clock - player.poseAt,
@@ -782,7 +781,7 @@ function frame(now) {
     dialogueIndex: dialogue ? dialogue.index : -1,
     dialogueAge: dialogue ? Math.max(0, clock - (dialogue.pageAt ?? clock)) : 0,
     endingDone: Boolean(view.ending && visited.ending && !dialogue),
-  });
+  }, visible);
   updatePrompt();
   requestAnimationFrame(frame);
 }
