@@ -242,7 +242,9 @@ function paintFigure(a, x, y, style, frame, tick) {
     pixelShape(c, '#fff0c9', [-7,-14,-6,-16,-3,-17,-1,-16,3,-17,6,-16,6,-14,2,-13,-5,-12]);
     a.box('#dfcda7', -6, -12, 10, 2);
   }
+  const crown = c.getTransform().transformPoint({ x: 0, y: traveler && !frame.helmet ? -15 : -18 });
   c.restore();
+  return crown;
 }
 
 const figureSheets = new WeakMap();
@@ -281,11 +283,14 @@ export function drawFigure(a, x, y, style, frame = {}) {
     frame.reduced, frame.helmet, frame.shocked, frame.relieved, Boolean(frame.reach)].join('|');
   if (cel.key !== key) {
     cel.c.clearRect(0, 0, 80, 80);
-    paintFigure(cel, 40, 70, style, frame, tick);
+    cel.crown = paintFigure(cel, 40, 70, style, frame, tick);
     cel.key = key;
   }
   a.c.imageSmoothingEnabled = false;
-  a.c.drawImage(cel.sheet, Math.round(x) - 40, Math.round(y) - 70);
+  const left = Math.round(x) - 40;
+  const top = Math.round(y) - 70;
+  a.c.drawImage(cel.sheet, left, top);
+  a.heads?.set(style, { x: left + cel.crown.x, y: top + cel.crown.y });
 }
 
 export function drawSpirit(c, x, y, hem) {

@@ -11,10 +11,13 @@ export function createInterface(root) {
           </div>
         </div>
         <div class="settings" id="game-settings" hidden>
-          <button type="button" id="dashboard-button">Dashboard</button>
-          <button type="button" id="fullscreen-button" aria-pressed="false">Full screen</button>
-          <button type="button" id="mute-button" aria-pressed="false">Mute audio</button>
-          <button type="button" id="restart-button">Restart</button>
+          <button type="button" id="settings-button" aria-haspopup="true" aria-expanded="false" aria-controls="settings-menu">Settings</button>
+          <div id="settings-menu" class="settings-menu" role="group" aria-label="Game settings" hidden>
+            <button type="button" id="fullscreen-button" aria-pressed="false">Full screen</button>
+            <button type="button" id="mute-button" aria-pressed="false">Mute audio</button>
+            <button type="button" id="restart-button">Restart</button>
+            <button type="button" id="dashboard-button">Dashboard</button>
+          </div>
         </div>
       </header>
       <section id="dashboard" class="dashboard" aria-labelledby="dashboard-heading">
@@ -99,13 +102,17 @@ export function createInterface(root) {
         </div>
         <div id="stage">
           <canvas id="world" width="512" height="220" aria-hidden="true"></canvas>
+          <p id="caption" class="scene-subtitle" role="status" aria-live="polite"></p>
+          <div id="dialogue-line" class="scene-subtitle" aria-hidden="true" hidden>
+            <p id="line"></p>
+          </div>
           <button type="button" id="prompt" hidden><kbd aria-hidden="true">E</kbd><span></span></button>
           <div id="phone-view" aria-hidden="true" hidden>
             <div class="phone-screen">
               <div class="phone-status"><span id="phone-time"></span><span id="phone-signal"></span></div>
               <p class="phone-recipient">Ma</p>
               <p id="phone-message" class="phone-message"></p>
-              <p class="phone-unsent">Not sent</p>
+              <p id="phone-status-note" class="phone-unsent">Not sent</p>
             </div>
           </div>
           <div id="log-view" aria-hidden="true" hidden>
@@ -168,17 +175,21 @@ export function createInterface(root) {
         </div>
         <p class="visually-hidden" id="pickup-status" role="status"></p>
         <div class="information">
-          <p id="caption" role="status" aria-live="polite"></p>
+          <div class="controls" aria-label="Player controls">
+            <div class="directions">
+              <button type="button" data-move="left" aria-label="Walk left">←</button>
+              <button type="button" data-move="right" aria-label="Walk right">→</button>
+              <span class="control-hint"><kbd>A</kbd> <kbd>D</kbd> / <kbd>←</kbd> <kbd>→</kbd> Walk</span>
+            </div>
+            <button type="button" id="interact-button"><kbd aria-hidden="true">E</kbd> Interact</button>
+          </div>
+          <section id="dialogue" aria-labelledby="speaker" hidden>
+            <h3 id="speaker" class="visually-hidden"></h3>
+            <div id="dialogue-actions"></div>
+          </section>
+          <p id="dialogue-announce" class="visually-hidden" aria-live="polite" aria-atomic="true"></p>
           <p class="inventory"><span>POCKETS</span> <strong id="inventory"></strong></p>
         </div>
-        <section id="dialogue" aria-labelledby="speaker" hidden>
-          <div id="dialogue-line">
-            <h3 id="speaker"></h3>
-            <p id="line"></p>
-            <p id="dialogue-announce" class="visually-hidden" aria-live="polite" aria-atomic="true"></p>
-          </div>
-          <div id="dialogue-actions"></div>
-        </section>
         <section id="ending-summary" aria-labelledby="ending-heading" hidden>
           <div class="ending-copy">
             <h3 id="ending-heading" tabindex="-1">The End</h3>
@@ -191,14 +202,6 @@ export function createInterface(root) {
             <button type="button" id="ending-dashboard">Back to dashboard</button>
           </div>
         </section>
-        <div class="controls" aria-label="Player controls">
-          <div class="directions">
-            <button type="button" data-move="left" aria-label="Walk left">←</button>
-            <button type="button" data-move="right" aria-label="Walk right">→</button>
-            <span class="control-hint"><kbd>A</kbd> <kbd>D</kbd> / <kbd>←</kbd> <kbd>→</kbd> Walk</span>
-          </div>
-          <button type="button" id="interact-button"><kbd aria-hidden="true">E</kbd> Interact</button>
-        </div>
       </section>
     </div>`;
 
@@ -207,6 +210,8 @@ export function createInterface(root) {
   const mastheadTitle = find('#masthead-title');
   const demoTag = find('#demo-tag');
   const settings = find('#game-settings');
+  const settingsButton = find('#settings-button');
+  const settingsMenu = find('#settings-menu');
   const dashboard = find('#dashboard');
   const dashboardHeading = find('#dashboard-heading');
   const demoEndingsNote = find('#demo-endings-note');
@@ -251,21 +256,116 @@ export function createInterface(root) {
   const radioUp = find('#radio-up-button');
   const radioLock = find('#radio-lock-button');
   const radioCancel = find('#radio-cancel-button');
+  const restart = find('#restart-button');
   const ending = find('#ending-summary');
   const endingProgress = find('#ending-progress');
   const endingList = find('#ending-list');
+
+  function setSettingsOpen(open, restoreFocus = false) {
+    settingsMenu.hidden = !open;
+    settingsButton.setAttribute('aria-expanded', String(open));
+    if (!open && restoreFocus) settingsButton.focus({ preventScroll: true });
+  }
+
+  settingsButton.addEventListener('click', () => {
+    setSettingsOpen(settingsMenu.hidden);
+  });
+  for (const item of [fullscreen, restart, dashboardButton]) {
+    item.addEventListener('click', () => setSettingsOpen(false));
+  }
+  document.addEventListener('pointerdown', event => {
+    if (!settingsMenu.hidden && !settings.contains(event.target)) setSettingsOpen(false);
+  });
+  document.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && !settingsMenu.hidden) {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      setSettingsOpen(false, true);
+    }
+  }, true);
   let promptInset = 0;
   let promptPosition;
+  let anchor = null;
+  let stageWidth = 0;
+  let stageHeight = 0;
+  let bubbleWidth = 0;
+  let bubbleHeight = 0;
+  let lastBubbleLeft = null;
+  let lastBubbleTop = null;
+  let lastTailX = null;
+
+  function clearBubblePosition() {
+    lastBubbleLeft = null;
+    lastBubbleTop = null;
+    lastTailX = null;
+    dialogueLine.style.removeProperty('left');
+    dialogueLine.style.removeProperty('top');
+    dialogueLine.style.removeProperty('--tail-x');
+  }
+
+  function positionBubble() {
+    if (!anchor || dialogueLine.hidden) return;
+    const sw = stageWidth || stage.clientWidth;
+    const sh = stageHeight || stage.clientHeight;
+    const bw = bubbleWidth || dialogueLine.offsetWidth;
+    const bh = bubbleHeight || dialogueLine.offsetHeight;
+    if (!sw || !sh || !bw || !bh) return;
+    let drawW = sw;
+    let drawH = sh;
+    let offsetX = 0;
+    let offsetY = 0;
+    if (stage.dataset.scene === 'intro' && canvas.width && canvas.height) {
+      const scale = Math.min(sw / canvas.width, sh / canvas.height);
+      drawW = canvas.width * scale;
+      drawH = canvas.height * scale;
+      offsetX = (sw - drawW) / 2;
+      offsetY = (sh - drawH) / 2;
+    }
+    const x = Math.round(offsetX + drawW * anchor.x);
+    const y = Math.round(offsetY + drawH * anchor.y);
+    const left = Math.round(Math.max(6, Math.min(x - Math.round(bw / 2), sw - bw - 6)));
+    const top = Math.round(Math.max(4, y - bh - 12));
+    const tail = Math.round(Math.max(10, Math.min(x - left, bw - 10)));
+    if (left !== lastBubbleLeft) {
+      dialogueLine.style.left = left + 'px';
+      lastBubbleLeft = left;
+    }
+    if (top !== lastBubbleTop) {
+      dialogueLine.style.top = top + 'px';
+      lastBubbleTop = top;
+    }
+    if (tail !== lastTailX) {
+      dialogueLine.style.setProperty('--tail-x', tail + 'px');
+      lastTailX = tail;
+    }
+  }
+
+  // Only measure on resize or when a new line changes the bubble dimensions.
+  const overlaySize = new ResizeObserver(entries => {
+    for (const entry of entries) {
+      if (entry.target === stage) {
+        stageWidth = entry.contentRect.width;
+        stageHeight = entry.contentRect.height;
+      } else {
+        bubbleWidth = dialogueLine.offsetWidth;
+        bubbleHeight = dialogueLine.offsetHeight;
+      }
+    }
+    positionBubble();
+  });
+  overlaySize.observe(stage);
+  overlaySize.observe(dialogueLine);
 
   return {
     shell, heading, prompt, stage, canvas, fullscreen, mute, storyStill: find('.story-still'),
     playDemo, dashboardButton, endingDashboard, dialogueLine,
     lockTurn, lockCancel, radioDown, radioUp, radioLock, radioCancel,
-    restart: find('#restart-button'),
+    restart,
     playAgain: find('#play-again'),
     interact: find('#interact-button'),
     directions: root.querySelectorAll('[data-move]'),
     showDashboard(started, discoveredCount = 0) {
+      setSettingsOpen(false);
       dashboard.hidden = false;
       station.hidden = true;
       settings.hidden = true;
@@ -305,6 +405,7 @@ export function createInterface(root) {
       pickupStatus.textContent = '';
     },
     showScene(view, name) {
+      caption.hidden = false;
       stage.dataset.scene = view.sceneId;
       stage.setAttribute('role', 'group');
       stage.setAttribute('aria-label', name);
@@ -326,9 +427,23 @@ export function createInterface(root) {
     setInventory(labels) {
       find('#inventory').textContent = labels.join(', ') || 'Empty';
     },
-    setDialogueLine(text, typing = false) {
+    setDialogueLine(text) {
       if (line.textContent !== text) line.textContent = text;
-      line.classList.toggle('is-typing', typing);
+    },
+    setSpeakerAnchor(point) {
+      if (!point && !anchor) return;
+      const wasAnchored = Boolean(anchor);
+      anchor = point;
+      dialogueLine.classList.toggle('speech-bubble', Boolean(point));
+      if (point) {
+        if (!wasAnchored && !dialogueLine.hidden) {
+          bubbleWidth = dialogueLine.offsetWidth;
+          bubbleHeight = dialogueLine.offsetHeight;
+        }
+        positionBubble();
+      } else {
+        clearBubblePosition();
+      }
     },
     setMute(muted) {
       mute.textContent = muted ? 'Unmute audio' : 'Mute audio';
@@ -361,7 +476,14 @@ export function createInterface(root) {
       find('#speaker').textContent = page[0];
       const text = visibleText ?? page[1];
       line.textContent = text;
-      line.classList.toggle('is-typing', text.length < page[1].length);
+      dialogueLine.dataset.fullText = page[1];
+      caption.hidden = true;
+      dialogueLine.hidden = false;
+      if (anchor) {
+        bubbleWidth = dialogueLine.offsetWidth;
+        bubbleHeight = dialogueLine.offsetHeight;
+        positionBubble();
+      }
       dialogueAnnounce.textContent = `${page[0]}. ${page[1]}`;
       phone.hidden = inspection?.kind !== 'phone';
       log.hidden = inspection?.kind !== 'log';
@@ -369,6 +491,9 @@ export function createInterface(root) {
         find('#phone-time').textContent = inspection.time;
         find('#phone-signal').textContent = inspection.signal;
         find('#phone-message').textContent = inspection.message;
+        const statusNote = find('#phone-status-note');
+        statusNote.textContent = inspection.status ?? 'Not sent';
+        statusNote.classList.toggle('is-sent', Boolean(inspection.sent));
       }
       if (!log.hidden) {
         const [, note] = page[0].split(' · ');
@@ -389,6 +514,12 @@ export function createInterface(root) {
     },
     hideDialogue() {
       dialogue.hidden = true;
+      dialogueLine.hidden = true;
+      anchor = null;
+      dialogueLine.classList.remove('speech-bubble');
+      clearBubblePosition();
+      dialogueAnnounce.textContent = '';
+      caption.hidden = false;
       phone.hidden = true;
       log.hidden = true;
       actions.replaceChildren();
@@ -428,6 +559,7 @@ export function createInterface(root) {
         return li;
       }));
       ending.hidden = false;
+      caption.hidden = true;
       find('#ending-heading').focus();
     },
     showLockGame({ eyebrow, title, hint, actionLabel, pin, zoneStart, zoneWidth, feedback }) {

@@ -27,9 +27,10 @@ const glyphs = {
   ':': '000010000010000', '.': '000000000000010', '/': '001001010100100',
 };
 
-function art(context) {
+function art(context, heads) {
   return {
     c: context,
+    heads,
     box(color, x, y, w, h) {
       if (w <= 0 || h <= 0) return;
       context.fillStyle = color;
@@ -881,6 +882,7 @@ function unknownAuraAndSpirit(a, camera, viewWidth, frame) {
     c.save();
     c.globalAlpha = pulse;
     drawSpirit(c, sx, sy, reduced ? 0 : Math.round(Math.sin(heldTime * 1.8) * 2));
+    a.heads?.set('spirit', { x: sx + 1, y: sy - 48 });
     // Whisper waves reaching toward the player on beat 2
     if (beat >= 2 && !reduced) {
       for (let wIdx = 0; wIdx < 3; wIdx++) {
@@ -1150,11 +1152,11 @@ function drawIntro(a, w, frame) {
 }
 
 /** Paints the world and character without reading input, changing state, or advancing time. */
-export function drawWorld(canvas, frame) {
+export function drawWorld(canvas, frame, heads) {
   const context = canvas.getContext('2d');
   context.imageSmoothingEnabled = false;
   context.clearRect(0, 0, canvas.width, canvas.height);
-  const a = art(context);
+  const a = art(context, heads);
   if (frame.sceneId === 'intro') {
     drawIntro(a, canvas.width, frame);
     return;
@@ -1189,22 +1191,10 @@ export function drawWorld(canvas, frame) {
     lampSignal(a, 609, 76, frame.time - 0.6, frame.reduced);
   } else if (frame.sceneId === 'ending_escape') {
     const beat = frame.dialogueIndex ?? -1;
-    const ridingHome = beat >= 5 || frame.endingDone;
-    const bakerTravel = Math.min(age * 28, 28);
-    const bakerX = 389 - bakerTravel;
-    person(a, bakerX, platformY, 'baker', {
-      facing: -1,
-      moving: !frame.reduced && bakerTravel < 28,
-      walk: bakerTravel,
-      gaitWeight: approachWeight(age, 1, frame.reduced),
-      clock: frame.clock,
-      reduced: frame.reduced,
-      reach: beat === 2 ? 1 : 0,
-    });
-    if (beat === 2) a.box('#edbb7b', bakerX - 16, 142, 7, 4);
+    const ridingHome = beat >= 4 || frame.endingDone;
     lampSignal(a, 582, 115, frame.clock, frame.reduced);
-    if (beat === 3 || beat === 4) {
-      const pullIn = beat === 4 || frame.reduced ? 1 : Math.min(1, (frame.dialogueAge ?? 0) / 1.1);
+    if (beat === 2 || beat === 3) {
+      const pullIn = beat === 3 || frame.reduced ? 1 : Math.min(1, (frame.dialogueAge ?? 0) / 1.1);
       const eased = 1 - (1 - pullIn) ** 3;
       const bikeX = 152 + Math.round(eased * 238);
       angkasBike(a, bikeX, platformY, {
@@ -1225,7 +1215,7 @@ export function drawWorld(canvas, frame) {
       });
     }
     if (!ridingHome) {
-      player(a, beat === 2 ? { ...frame, reach: 1 } : frame, frame.x);
+      player(a, frame, frame.x);
     }
     rain(a, camera, 6, canvas.width, 163, frame.clock, frame.reduced);
     context.restore();
@@ -1323,15 +1313,18 @@ export function createSceneCamera(canvas) {
   const plate = canvas.ownerDocument.createElement('canvas');
   plate.height = 220;
   const context = canvas.getContext('2d');
+  const heads = new Map();
   let origin = 0;
   let zoom = 1;
   let left = 0;
+  let top = 0;
   return {
     draw(frame, width) {
       if (plate.width !== width) plate.width = width;
       if (canvas.width !== width * 2) canvas.width = width * 2;
       if (canvas.height !== plate.height * 2) canvas.height = plate.height * 2;
-      drawWorld(plate, frame);
+      heads.clear();
+      drawWorld(plate, frame, heads);
       drawAtmosphere(plate.getContext('2d'), frame, width, plate.height);
 
       const t = frame.time;
@@ -1341,13 +1334,20 @@ export function createSceneCamera(canvas) {
       const fraction = frame.reduced ? 0 : (frame.camera ?? 0) - origin;
       const focalX = Math.max(width * .25, Math.min(width * .75, (frame.x ?? width / 2) - origin));
       left = focalX * (1 - zoom) - fraction * zoom + settle * Math.sin(t * .42) * 1.4;
-      const top = 138 * (1 - zoom) + settle * Math.sin(t * .31) * .75;
+      top = 138 * (1 - zoom) + settle * Math.sin(t * .31) * .75;
       context.imageSmoothingEnabled = false;
       context.globalCompositeOperation = 'copy';
       context.drawImage(plate, left * 2, top * 2, width * zoom * 2, plate.height * zoom * 2);
     },
     screenPercent(worldX) {
       return ((worldX - origin) * zoom + left) * 100 / plate.width;
+    },
+    speakerAnchor(actor) {
+      const head = heads.get(actor);
+      if (!head) return null;
+      const x = ((head.x - origin) * zoom + left) / plate.width;
+      const y = (head.y * zoom + top) / plate.height;
+      return x >= 0 && x <= 1 && y >= 0 && y <= 1 ? { x, y } : null;
     },
   };
 }

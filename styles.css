@@ -1,4 +1,12 @@
-﻿:root {
+﻿@font-face {
+  font-family: 'Station Pixel';
+  src: url('./src/station-pixel.woff') format('woff');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+:root {
   color-scheme: dark;
   font: 16px/1.5 system-ui, sans-serif;
   color: #e8e8d9;
@@ -94,9 +102,32 @@ h1 {
   text-transform: uppercase;
 }
 .settings, .directions { gap: 8px; }
-.settings { flex-wrap: wrap; justify-content: flex-end; }
-#fullscreen-button { min-width: 124px; }
-#mute-button { min-width: 112px; }
+.settings { position: relative; justify-content: flex-end; }
+.settings-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 30;
+  display: grid;
+  gap: 6px;
+  min-width: 172px;
+  padding: 8px;
+  border: 1px solid #536b5f;
+  border-radius: 5px;
+  background: #172521;
+  box-shadow: 0 14px 36px rgba(6, 13, 10, 0.72);
+  transform-origin: top right;
+  animation: settings-in 150ms var(--ease-out) both;
+}
+.settings-menu button {
+  width: 100%;
+  min-width: 0;
+  text-align: left;
+}
+@keyframes settings-in {
+  from { opacity: 0; transform: scale(0.95) translateY(-4px); }
+  to { opacity: 1; transform: scale(1) translateY(0); }
+}
 
 button {
   min-height: 40px;
@@ -429,6 +460,7 @@ canvas {
   font-weight: 650;
 }
 .phone-unsent { color: #754032; text-align: right; font-size: 0.75rem; font-weight: 700; }
+.phone-unsent.is-sent { color: #2b6346; }
 
 #log-view {
   display: grid;
@@ -733,8 +765,8 @@ kbd {
 }
 
 .information {
-  gap: 10px;
-  min-height: 45px;
+  gap: 12px;
+  min-height: 62px;
   padding: 8px 20px;
   border-top: 1px solid var(--line);
   color: var(--muted);
@@ -742,13 +774,13 @@ kbd {
 }
 
 .inventory {
+  margin-left: auto;
   flex-shrink: 0;
   text-align: right;
 }
 .inventory span { margin-right: 4px; }
 .inventory strong { color: var(--ink); font-weight: 600; }
 
-#dialogue,
 #ending-summary {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(120px, auto);
@@ -760,23 +792,52 @@ kbd {
   background: #25352c;
 }
 
-#speaker { margin-bottom: 7px; font-size: 0.85rem; }
-#line, #ending-outcome { font-size: clamp(1.1875rem, 2.2vw, 1.5rem); line-height: 1.4; }
-#line { min-height: 1.4em; font-family: Georgia, serif; color: #fff2d9; }
+#ending-outcome { font-size: clamp(1.1875rem, 2.2vw, 1.5rem); line-height: 1.4; }
 #stage[data-scene="intro"] canvas { object-fit: contain; background: #10191d; }
-#line.is-typing::after {
-  display: inline-block;
-  width: 0.5ch;
-  height: 0.95em;
-  margin-left: 3px;
-  vertical-align: -0.1em;
-  background: var(--amber);
-  animation: caret-blink 540ms steps(2, end) infinite;
+.scene-subtitle {
+  position: absolute;
+  z-index: 2;
+  inset: auto 8px 12px;
+  width: max-content;
+  max-width: min(36ch, calc(100% - 16px));
+  margin-inline: auto;
+  color: #ffffff;
+  font: 400 16px/20px 'Station Pixel', var(--mono);
+  text-align: center;
+  text-transform: uppercase;
+  font-smooth: never;
+  -webkit-font-smoothing: none;
+  text-rendering: geometricPrecision;
+  text-shadow: -1px -1px #000, 0 -1px #000, 1px -1px #000,
+               -1px 0 #000, 1px 0 #000, -1px 1px #000, 0 1px #000, 1px 1px #000;
+}
+#caption { pointer-events: none; }
+#dialogue-line { display: grid; cursor: pointer; }
+#dialogue-line::before, #line { grid-area: 1 / 1; }
+#dialogue-line::before {
+  visibility: hidden;
+  content: attr(data-full-text);
+}
+#dialogue-line.speech-bubble {
+  inset: auto;
+  max-width: min(calc(26ch + 24px), calc(100% - 12px));
+  margin: 0;
+  border-radius: 9px;
+  padding: 8px 12px;
+  background: #000;
+  text-shadow: none;
+  filter: none;
+}
+.speech-bubble::after {
+  position: absolute;
+  top: calc(100% - 1px);
+  left: calc(var(--tail-x, 50%) - 4px);
+  border-inline: 4px solid transparent;
+  border-top: 9px solid #000;
   content: "";
 }
-@keyframes caret-blink {
-  50% { opacity: 0; }
-}
+#stage:has(#lock-game:not([hidden]), #radio-game:not([hidden])) #caption,
+.information:has(#dialogue:not([hidden])) .controls { display: none; }
 #dialogue-actions,
 .ending-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .ending-actions { justify-content: flex-end; }
@@ -853,9 +914,8 @@ kbd {
 .primary:active:not(:disabled) { background: #dca974; }
 
 .controls {
-  border-top: 1px solid var(--line);
+  flex: 1 1 auto;
   gap: 10px;
-  padding: 9px 20px;
 }
 
 .controls button {
@@ -881,13 +941,11 @@ kbd {
   h1 { font-size: clamp(2rem, 7vw, 3rem); }
   .dashboard-intro, .story-card { padding: 16px; }
   .settings { gap: 5px; }
-  .settings button { min-height: 34px; padding-inline: 8px; font-size: 0.75rem; }
-  #fullscreen-button { min-width: 96px; }
-  #mute-button { min-width: 88px; }
-  .station-bar, .information, .controls { padding-inline: 11px; }
-  .information { min-height: 56px; font-size: 0.8rem; }
+  .settings button { min-height: 36px; padding-inline: 10px; font-size: 0.8rem; }
+  .station-bar, .information { padding-inline: 11px; }
+  .information { gap: 8px; font-size: 0.8rem; }
   .inventory span { font-size: 0.62rem; }
-  #dialogue, #ending-summary { grid-template-columns: minmax(0, 1fr); padding: 13px; gap: 12px; }
+  #ending-summary { grid-template-columns: minmax(0, 1fr); padding: 13px; gap: 12px; }
   .ending-actions { justify-content: flex-start; }
   #play-again { justify-self: start; }
   .controls button { min-width: 54px; }
@@ -956,14 +1014,10 @@ body:has(.game-shell.is-fullscreen) {
 .game-shell.is-fullscreen .station-bar,
 .game-shell:fullscreen .station-bar,
 .game-shell.is-fullscreen .information,
-.game-shell:fullscreen .information,
-.game-shell.is-fullscreen .controls,
-.game-shell:fullscreen .controls {
+.game-shell:fullscreen .information {
   flex: 0 0 auto;
 }
 
-.game-shell.is-fullscreen #dialogue,
-.game-shell:fullscreen #dialogue,
 .game-shell.is-fullscreen #ending-summary,
 .game-shell:fullscreen #ending-summary {
   position: absolute;
@@ -981,8 +1035,6 @@ body:has(.game-shell.is-fullscreen) {
   animation: feedback-in 160ms var(--ease-out) both;
 }
 
-.game-shell.is-fullscreen .station:has(.controls[hidden]) #dialogue,
-.game-shell:fullscreen .station:has(.controls[hidden]) #dialogue,
 .game-shell.is-fullscreen .station:has(.controls[hidden]) #ending-summary,
 .game-shell:fullscreen .station:has(.controls[hidden]) #ending-summary {
   bottom: 58px;
@@ -1000,16 +1052,12 @@ body:has(.game-shell.is-fullscreen) {
   .game-shell:fullscreen .masthead {
     padding: 8px 11px;
   }
-  .game-shell.is-fullscreen #dialogue,
-  .game-shell:fullscreen #dialogue,
   .game-shell.is-fullscreen #ending-summary,
   .game-shell:fullscreen #ending-summary {
     left: 11px;
     right: 11px;
     bottom: 126px;
   }
-  .game-shell.is-fullscreen .station:has(.controls[hidden]) #dialogue,
-  .game-shell:fullscreen .station:has(.controls[hidden]) #dialogue,
   .game-shell.is-fullscreen .station:has(.controls[hidden]) #ending-summary,
   .game-shell:fullscreen .station:has(.controls[hidden]) #ending-summary {
     bottom: 66px;
@@ -1017,15 +1065,14 @@ body:has(.game-shell.is-fullscreen) {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .dashboard, #phone-view, #log-view, #item-pickup, .pickup-key, #line.is-typing::after,
+  .dashboard, .settings-menu, #phone-view, #log-view, #item-pickup, .pickup-key,
   #lock-game, .lock-track.is-miss,
-  .game-shell.is-fullscreen #dialogue, .game-shell.is-fullscreen #ending-summary { animation: none; }
+  .game-shell.is-fullscreen #ending-summary { animation: none; }
   button, .story-card-demo, .lock-pin { transition: none; }
   .story-card-demo:hover, button:active:not(:disabled) { transform: none; }
 }
 
 @media (max-width: 390px) {
   .masthead { align-items: flex-end; }
-  .information { align-items: baseline; }
   .inventory span { display: block; }
 }

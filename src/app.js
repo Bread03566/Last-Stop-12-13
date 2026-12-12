@@ -19,8 +19,8 @@ const SPEED = 126;
 const BAKERY_STOP_X = 337;
 const clamp = (value, min, max) => Math.min(Math.max(value, min), max);
 const phone = { kind: 'phone', message: moments.phone[0][1] };
-const stationPhone = { ...phone, time: '12:13 AM', signal: 'No signal' };
-const streetPhone = { ...phone, time: '12:14 AM', signal: 'Signal restored' };
+const stationPhone = { ...phone, time: '12:13 AM', signal: 'No signal', status: 'Not sent', sent: false };
+const streetPhone = { ...phone, time: '12:14 AM', signal: 'Signal restored', status: 'Sent ✓', sent: true };
 const LOCK_PINS = [
   { start: 34, width: 32, speed: 62 },
   { start: 54, width: 24, speed: 84 },
@@ -359,6 +359,11 @@ function advanceDialogue() {
   else closeDialogue();
 }
 
+function syncDialogueAnchor() {
+  const actor = dialogue?.pages[dialogue.index]?.[2];
+  ui.setSpeakerAnchor(actor ? sceneCamera.speakerAnchor(actor) : null);
+}
+
 function renderDialogue() {
   const active = dialogue;
   const index = active.index;
@@ -398,6 +403,7 @@ function renderDialogue() {
     total: active.pages.length,
     visibleText: fullText.slice(0, active.typed ?? fullText.length),
   });
+  syncDialogueAnchor();
 }
 
 function speak(pages, options = {}) {
@@ -455,7 +461,12 @@ function enterScene(previous) {
       break;
     case 'carriage':
       caption('threshold');
-      speak(moments.threshold, { dismissible: false });
+      if (visited.threshold) {
+        speak(moments.thresholdAgain);
+      } else {
+        visited.threshold = true;
+        speak(moments.threshold, { dismissible: false });
+      }
       break;
     case 'ending_escape':
       caption('escape', 'latch');
@@ -492,10 +503,17 @@ function choose(choiceId) {
 
 function labelFor(target) {
   if (target.id === 'bench' && !visited.stood) return 'Stand up';
+  if (target.id === 'radio' && visited.radioTuned) return 'Check desk radio';
   if (target.id === 'drawer' && state.inventory.length) return 'Check STAFF KEY drawer';
   if (target.id === 'lock' && state.inventory.length) return 'Unlock staff door';
   if (target.id === 'carriage' && clock - trainStart < TRAIN_OPEN) return 'Watch the train arrive';
   return target.label;
+}
+
+function speakOnce(key, first, repeat, options = {}) {
+  const pages = visited[key] ? repeat : first;
+  visited[key] = true;
+  speak(pages, options);
 }
 
 function interact() {
@@ -513,22 +531,26 @@ function interact() {
         visited.stood = true;
         player.pose = 'rise';
       } else {
+        const alreadyChecked = visited.checked;
         visited.checked = true;
         visited.phoneX ??= player.x;
         audio.cue('phone');
-        speak(moments.phone, { inspection: stationPhone });
+        speak(alreadyChecked ? moments.phoneAgain : moments.phone, {
+          inspection: stationPhone,
+          done: () => caption('rain'),
+        });
       }
       break;
-    case 'grille': speak(moments.grille); break;
-    case 'tickets': speak(moments.tickets); break;
-    case 'cabinet': speak(moments.cabinet); break;
+    case 'grille': speakOnce('grille', moments.grille, moments.grilleAgain); break;
+    case 'tickets': speakOnce('tickets', moments.tickets, moments.ticketsAgain); break;
+    case 'cabinet': speakOnce('cabinet', moments.cabinet, moments.cabinetAgain); break;
     case 'radio':
-      if (visited.radioTuned) speak(moments.radioFound);
+      if (visited.radioTuned) speak(moments.radioAgain);
       else openRadioChallenge();
       break;
-    case 'lockers': speak(moments.lockers); break;
-    case 'signboard': speak(moments.signboard); break;
-    case 'log': speak(moments.log, { inspection: { kind: 'log' } }); break;
+    case 'lockers': speakOnce('lockers', moments.lockers, moments.lockersAgain); break;
+    case 'signboard': speakOnce('signboard', moments.signboard, moments.signboardAgain); break;
+    case 'log': speakOnce('log', moments.log, moments.logAgain, { inspection: { kind: 'log' } }); break;
     case 'drawer':
       audio.cue('latch');
       speak(state.inventory.length ? moments.drawerEmpty : moments.drawer, {
@@ -551,7 +573,11 @@ function interact() {
       break;
     case 'corridor':
       if (state.sceneId === 'office' && !state.inventory.includes('staff_key')) {
-        speak([['Service passage', 'This passage leads to the locked staff exit. Grab the Staff key from the desk drawer first.']]);
+        speakOnce(
+          'corridorBlocked',
+          [['Service passage', 'Locked ahead. Grab the Staff key from the desk drawer first.']],
+          [['You', 'Still need the key from the desk.', 'traveler']],
+        );
         break;
       }
       choose(choice.id);
@@ -709,9 +735,9 @@ function updateCues() {
       onPage(index) {
         if (view.ending === 'escape') {
           if (index === 1) audio.cue('reply');
-          if (index === 3) audio.cue('angkasArrive');
-          if (index === 4) audio.cue('pa');
-          if (index === 5) audio.cue('angkasRide');
+          if (index === 2) audio.cue('angkasArrive');
+          if (index === 3) audio.cue('pa');
+          if (index === 4) audio.cue('angkasRide');
         } else if (view.ending === 'unknown') {
           if (index === 0) audio.cue('aura');
           if (index === 3) audio.cue('whisper');
@@ -762,6 +788,7 @@ function frame(now) {
       clock,
       reduced: motion.matches,
     }, 512);
+    syncDialogueAnchor();
     requestAnimationFrame(frame);
     return;
   }
@@ -782,6 +809,7 @@ function frame(now) {
     dialogueAge: dialogue ? Math.max(0, clock - (dialogue.pageAt ?? clock)) : 0,
     endingDone: Boolean(view.ending && visited.ending && !dialogue),
   }, visible);
+  syncDialogueAnchor();
   updatePrompt();
   requestAnimationFrame(frame);
 }
